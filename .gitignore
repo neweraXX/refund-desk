@@ -4,6 +4,7 @@ target/
 test-ledger/
 .env
 *.keypair.json
+target/deploy/*-keypair.json
 keys/
 .drun/
 dist/

@@ -1,0 +1,14 @@
+[package]
+name = "tests-program"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anchor-lang = "=1.0.2"
+base64 = "=0.22.1"
+litesvm = "=0.10.0"
+refund_desk = { path = "../../programs/refund_desk", features = ["no-entrypoint"] }
+solana-sdk = "=3.0.0"
+solana-system-interface = { version = "=3.3.0", features = ["bincode"] }
+spl-token = { version = "=9.0.0", features = ["no-entrypoint"] }
+spl-token-interface = "=2.0.0"

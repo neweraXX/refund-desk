@@ -1,0 +1,16 @@
+{
+  "image": "refund-desk-anchor:1.0.2",
+  "architecture": "x86_64",
+  "anchor_cli": "1.0.2",
+  "solana_cli": "3.1.10",
+  "rustc": "1.95.0 (59807616e 2026-04-14)",
+  "cargo": "1.95.0 (f2d3ce0bd 2026-03-21)",
+  "platform_tools": "v1.52",
+  "platform_tools_rustc": "1.89.0",
+  "anchor_lang": "1.0.2",
+  "anchor_spl": "1.0.2",
+  "litesvm": "0.10.0",
+  "solana_sdk_test": "3.0.0",
+  "spl_token": "9.0.0",
+  "spl_token_interface": "2.0.0"
+}
