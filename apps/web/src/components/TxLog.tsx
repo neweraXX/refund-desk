@@ -16,7 +16,15 @@ export function TxLog({ results }: Props) {
       {results.map((result, index) => (
         <p className="receipt" key={`${result.id}-${index}`}>
           <strong>
-            {result.succeeded ? '✅ Thành công' : '❌ Bị từ chối'}
+            {result.succeeded
+              ? '✅ Thành công'
+              : result.failureKind === 'on-chain'
+                ? '❌ Thất bại on-chain'
+                : result.failureKind === 'simulation'
+                  ? '⚠️ Simulation/preflight'
+                  : result.failureKind === 'rpc'
+                    ? '⚠️ Lỗi mạng/RPC'
+                    : '❌ Bị từ chối'}
           </strong>{' '}
           · {result.label} · {result.message}
           {result.errorCode && ` · Lỗi: ${result.errorCode}`}

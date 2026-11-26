@@ -8,11 +8,15 @@ import {
   VersionedTransaction,
   type TransactionSignature,
 } from '@solana/web3.js';
-import { getAssociatedTokenAddressSync } from '@solana/spl-token';
+import {
+  createTransferInstruction,
+  getAssociatedTokenAddressSync,
+} from '@solana/spl-token';
 import {
   client,
   deriveAddresses,
   errorMessage,
+  decodeProgramError,
   parseAmount,
   programErrorCode,
   PROGRAM_ID,
@@ -40,8 +44,20 @@ export type StepResult = {
   errorCode?: string;
   message: string;
   signature?: string;
+  failureKind?: 'on-chain' | 'simulation' | 'rpc';
   matchesExpectation: boolean;
 };
+
+class StepFailure extends Error {
+  constructor(
+    message: string,
+    readonly failureKind: 'on-chain' | 'simulation' | 'rpc',
+    readonly signature?: TransactionSignature,
+    readonly errorCode?: string,
+  ) {
+    super(message);
+  }
+}
 
 const connection = new Connection('https://api.devnet.solana.com', 'confirmed');
 const actors: Actor[] = ['owner', 'support', 'payer', 'sharedWallet'];
@@ -213,6 +229,26 @@ export function useDemo() {
         );
       }
       const mint = new PublicKey(manifest.mint);
+      if (step.id === 'old-way-transfer') {
+        const sharedAta = getAssociatedTokenAddressSync(
+          mint,
+          publicKeys.sharedWallet,
+        );
+        let available = 0n;
+        try {
+          available = BigInt(
+            (await connection.getTokenAccountBalance(sharedAta)).value.amount,
+          );
+        } catch {
+          // Missing shared wallet ATA is the same as an empty shared wallet.
+        }
+        if (available < parseAmount('100')) {
+          throw new StepFailure(
+            'Ví chung hết tiền — bấm Đặt lại.',
+            'simulation',
+          );
+        }
+      }
       const walletKey = wallets[step.actor];
       if (!walletKey) throw new Error(`Thiếu khóa ví ${step.actor}.`);
       const provider = new AnchorProvider(connection, walletFor(walletKey), {
@@ -232,15 +268,75 @@ export function useDemo() {
         const key = wallets[actor];
         return key ? [key] : [];
       });
-      const signature = await provider.sendAndConfirm(
-        transaction,
-        additionalSigners,
-        {
+      const { blockhash, lastValidBlockHeight } =
+        await connection.getLatestBlockhash('confirmed');
+      transaction.feePayer = walletKey.publicKey;
+      transaction.recentBlockhash = blockhash;
+      if (additionalSigners.length)
+        transaction.partialSign(...additionalSigners);
+      const signed = await walletFor(walletKey).signTransaction(transaction);
+      let signature: TransactionSignature;
+      try {
+        signature = await connection.sendRawTransaction(signed.serialize(), {
           skipPreflight: step.skipPreflight,
-          commitment: 'confirmed',
           preflightCommitment: 'confirmed',
-        },
-      );
+        });
+      } catch (error) {
+        const message = errorMessage(error);
+        const simulation =
+          /simulation|instruction error|custom program error/i.test(
+            error instanceof Error ? error.message : String(error),
+          );
+        throw new StepFailure(
+          simulation
+            ? `Simulation/preflight thất bại: ${message}`
+            : `Lỗi mạng/RPC khi gửi giao dịch: ${message}`,
+          simulation ? 'simulation' : 'rpc',
+        );
+      }
+      let confirmation;
+      try {
+        confirmation = await connection.confirmTransaction(
+          { signature, blockhash, lastValidBlockHeight },
+          'confirmed',
+        );
+      } catch (error) {
+        throw new StepFailure(
+          `Lỗi mạng/RPC khi xác nhận giao dịch: ${errorMessage(error)}`,
+          'rpc',
+          signature,
+        );
+      }
+      if (confirmation.value.err) {
+        let decoded = decodeProgramError(confirmation.value.err);
+        if (!decoded.name) {
+          try {
+            const transactionDetails = await connection.getTransaction(
+              signature,
+              {
+                commitment: 'confirmed',
+                maxSupportedTransactionVersion: 0,
+              },
+            );
+            decoded = decodeProgramError(
+              confirmation.value.err,
+              transactionDetails?.meta?.logMessages,
+            );
+          } catch {
+            // Chữ ký vẫn được giữ lại dù RPC không trả được transaction/logs.
+          }
+        }
+        const code =
+          decoded.name ?? (decoded.code ? `Custom${decoded.code}` : undefined);
+        throw new StepFailure(
+          code
+            ? errorMessage(new Error(`Error Code: ${code}`))
+            : errorMessage(confirmation.value.err),
+          'on-chain',
+          signature,
+          code,
+        );
+      }
       return signature;
     },
     [activeOrderId, manifest, permissionRevision, publicKeys, ready, wallets],
@@ -260,7 +356,7 @@ export function useDemo() {
           succeeded: true,
           message:
             step.id === 'old-way-transfer'
-              ? 'Giao dịch thường thành công — shop mất 100 DemoUSD.'
+              ? 'Giao dịch thường thành công — ví chung chuyển 100 DemoUSD cho Tuấn.'
               : 'Giao dịch được xác nhận trên devnet.',
           signature,
           matchesExpectation: expectedMatches(step.expected, true),
@@ -274,15 +370,17 @@ export function useDemo() {
           setPermissionRevision(permissionRevision + 1n);
         }
       } catch (error) {
-        const errorCode = programErrorCode(error);
+        const failure = error instanceof StepFailure ? error : undefined;
+        const errorCode = failure?.errorCode ?? programErrorCode(error);
         result = {
           id: step.id,
           label: step.label,
           expected: step.expected,
           succeeded: false,
           errorCode,
-          message: errorMessage(error),
-          signature: extractSignature(error),
+          message: failure?.message ?? errorMessage(error),
+          signature: failure?.signature ?? extractSignature(error),
+          failureKind: failure?.failureKind,
           matchesExpectation: expectedMatches(step.expected, false, errorCode),
         };
       }
@@ -306,6 +404,82 @@ export function useDemo() {
     if (!shopReady || nextOrderId === 0n || !manifest || !publicKeys) return;
     setBusy(true);
     let signature: string | undefined;
+    if (
+      results.some(
+        ({ id, succeeded }) => id === 'old-way-transfer' && succeeded,
+      ) &&
+      !results.some(
+        ({ id, succeeded }) => id === 'restore-old-way' && succeeded,
+      )
+    ) {
+      try {
+        const mint = new PublicKey(manifest.mint);
+        const supportAta = getAssociatedTokenAddressSync(
+          mint,
+          publicKeys.support,
+        );
+        const sharedAta = getAssociatedTokenAddressSync(
+          mint,
+          publicKeys.sharedWallet,
+        );
+        const restoreStep: ScenarioStep = {
+          id: 'restore-old-way',
+          label: 'Đặt lại: Tuấn chuyển 100 về ví chung',
+          actor: 'support',
+          expected: { kind: 'success' },
+          skipPreflight: false,
+          additionalSigners: [],
+          async build() {
+            return [
+              createTransferInstruction(
+                supportAta,
+                sharedAta,
+                publicKeys.support,
+                parseAmount('100'),
+              ),
+            ];
+          },
+        };
+        signature = await sendStep(restoreStep);
+        setResults((previous) => [
+          {
+            id: 'restore-old-way',
+            label: restoreStep.label,
+            expected: { kind: 'success' },
+            succeeded: true,
+            message: 'Ví chung đã nhận lại 100 DemoUSD.',
+            signature,
+            matchesExpectation: true,
+          },
+          ...previous,
+        ]);
+      } catch (error) {
+        setResults((previous) => [
+          {
+            id: 'restore-old-way',
+            label: 'Đặt lại: Tuấn chuyển 100 về ví chung',
+            expected: { kind: 'success' },
+            succeeded: false,
+            errorCode:
+              error instanceof StepFailure ? error.errorCode : undefined,
+            message:
+              error instanceof StepFailure
+                ? error.message
+                : errorMessage(error),
+            signature:
+              error instanceof StepFailure
+                ? error.signature
+                : extractSignature(error),
+            failureKind:
+              error instanceof StepFailure ? error.failureKind : 'rpc',
+            matchesExpectation: false,
+          },
+          ...previous,
+        ]);
+        setBusy(false);
+        return;
+      }
+    }
     if (
       results.some(({ id, succeeded }) => id === 'revoke-support' && succeeded)
     ) {
@@ -376,6 +550,7 @@ export function useDemo() {
     shopReady,
     nextOrderId,
     wallets.owner,
+    sendStep,
   ]);
 
   return {

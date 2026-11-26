@@ -250,7 +250,7 @@ export function createScenario(): ScenarioStep[] {
       actor: 'sharedWallet',
       expected: { kind: 'success' },
       skipPreflight: false,
-      additionalSigners: ['payer', 'support'],
+      additionalSigners: [],
       async build(context) {
         const sharedAta = getAssociatedTokenAddressSync(
           context.mint,
@@ -266,25 +266,12 @@ export function createScenario(): ScenarioStep[] {
           TOKEN_PROGRAM_ID,
           ASSOCIATED_TOKEN_PROGRAM_ID,
         );
-        const payerAta = getAssociatedTokenAddressSync(
-          context.mint,
-          context.wallets.payer,
-          false,
-          TOKEN_PROGRAM_ID,
-          ASSOCIATED_TOKEN_PROGRAM_ID,
-        );
         return [
           createAssociatedTokenAccountIdempotentInstruction(
-            context.wallets.support,
+            context.wallets.sharedWallet,
             supportAta,
             context.wallets.support,
             context.mint,
-          ),
-          createTransferInstruction(
-            payerAta,
-            sharedAta,
-            context.wallets.payer,
-            parseAmount('100'),
           ),
           createTransferInstruction(
             sharedAta,

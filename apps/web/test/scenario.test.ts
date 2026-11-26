@@ -120,3 +120,28 @@ test('quota step expects QuotaExceeded and sends amount 15 after 20 refunded', a
   });
   assert.equal(step.skipPreflight, true);
 });
+
+test('old way transfers only from shared wallet to Tuấn and never spends customer tokens', async () => {
+  const calls: CapturedInstruction[] = [];
+  const context = testContext(calls);
+  const step = createScenario().find(({ id }) => id === 'old-way-transfer');
+  assert.ok(step);
+
+  const instructions = await step.build(context);
+  const transfer = instructions.at(-1);
+  assert.ok(transfer);
+  assert.equal(
+    transfer.keys[0]?.pubkey.toBase58(),
+    ata(context.wallets.sharedWallet, context.mint).toBase58(),
+  );
+  assert.equal(
+    transfer.keys[1]?.pubkey.toBase58(),
+    ata(context.wallets.support, context.mint).toBase58(),
+  );
+  assert.notEqual(
+    transfer.keys[0]?.pubkey.toBase58(),
+    ata(context.wallets.payer, context.mint).toBase58(),
+  );
+  assert.equal(step.actor, 'sharedWallet');
+  assert.deepEqual(step.additionalSigners, []);
+});

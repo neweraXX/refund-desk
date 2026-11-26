@@ -5,6 +5,7 @@ import { Keypair, PublicKey, TransactionInstruction } from '@solana/web3.js';
 import {
   ata,
   buildRefund,
+  decodeProgramError,
   deriveAddresses,
   errorMessage,
   parseAmount,
@@ -101,4 +102,20 @@ test('program errors map to Vietnamese messages and expose their error code', ()
     'Chỉ được hoàn về token account thuộc ví đã thanh toán.',
   );
   assert.match(errorMessage(new Error('Error Code: QuotaExceeded')), /hạn mức/);
+});
+
+test('decodes custom instruction errors through the IDL', () => {
+  assert.deepEqual(
+    decodeProgramError({ InstructionError: [1, { Custom: 6008 }] }),
+    { name: 'WrongRefundDestination', code: 6008 },
+  );
+});
+
+test('decodes Anchor error names from transaction logs', () => {
+  assert.deepEqual(
+    decodeProgramError(undefined, [
+      'Program log: AnchorError thrown in programs/refund_desk/src/lib.rs:1. Error Code: QuotaExceeded. Error Number: 6018.',
+    ]),
+    { name: 'QuotaExceeded', code: 6018 },
+  );
 });

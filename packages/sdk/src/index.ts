@@ -222,6 +222,46 @@ export function programErrorCode(error: unknown): string | undefined {
   return text.match(/Error Code:\s*([A-Za-z0-9_]+)/)?.[1];
 }
 
+export function decodeProgramError(
+  error: unknown,
+  logs?: string[] | null,
+): { name?: string; code?: number } {
+  const idlErrors =
+    (IDL as Idl & { errors?: { code: number; name: string }[] }).errors ?? [];
+  const visit = (value: unknown): number | undefined => {
+    if (typeof value !== 'object' || value === null) return undefined;
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const code = visit(item);
+        if (code !== undefined) return code;
+      }
+      return undefined;
+    }
+    for (const [key, nested] of Object.entries(value)) {
+      if (key === 'Custom' && typeof nested === 'number') return nested;
+      const code = visit(nested);
+      if (code !== undefined) return code;
+    }
+    return undefined;
+  };
+  const code = visit(error);
+  if (code !== undefined) {
+    const known = idlErrors.find((entry) => entry.code === code);
+    if (known) return { name: known.name, code };
+  }
+  const logText = [...(logs ?? [])].join('\n');
+  const name = logText.match(/Error Code:\s*([A-Za-z0-9_]+)/)?.[1];
+  const known = idlErrors.find((entry) => entry.name === name);
+  return name
+    ? {
+        name,
+        ...(known ? { code: known.code } : code === undefined ? {} : { code }),
+      }
+    : code === undefined
+      ? {}
+      : { code };
+}
+
 export function errorMessage(error: unknown): string {
   const s = error instanceof Error ? error.message : String(error);
   const known: Record<string, string> = {
