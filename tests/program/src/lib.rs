@@ -353,6 +353,54 @@ impl Env {
             .data(),
         }
     }
+    pub fn settle_ix(&self, order_id: u64, merchant_token: Pubkey) -> Instruction {
+        let order = pda(&[b"order", self.shop.as_ref(), &order_id.to_le_bytes()]);
+        Instruction {
+            program_id: PROGRAM_ID,
+            accounts: refund_desk::accounts::Settle {
+                shop: self.shop,
+                order,
+                vault: self.vault(&order),
+                merchant_token,
+                mint: self.mint.pubkey(),
+                token_program: CLASSIC_TOKEN,
+            }
+            .to_account_metas(None),
+            data: refund_desk::instruction::Settle {}.data(),
+        }
+    }
+    pub fn close_order_ix(
+        &self,
+        order_id: u64,
+        rent_recipient: Pubkey,
+        merchant_token: Pubkey,
+    ) -> Instruction {
+        let order = pda(&[b"order", self.shop.as_ref(), &order_id.to_le_bytes()]);
+        Instruction {
+            program_id: PROGRAM_ID,
+            accounts: refund_desk::accounts::CloseOrder {
+                shop: self.shop,
+                order,
+                vault: self.vault(&order),
+                rent_recipient,
+                merchant_token,
+                mint: self.mint.pubkey(),
+                token_program: CLASSIC_TOKEN,
+            }
+            .to_account_metas(None),
+            data: refund_desk::instruction::CloseOrder {}.data(),
+        }
+    }
+    pub fn send_with_cu(
+        svm: &mut LiteSVM,
+        ixs: &[Instruction],
+        signers: &[&Keypair],
+        fee: &Pubkey,
+    ) -> u64 {
+        let tx =
+            Transaction::new_signed_with_payer(ixs, Some(fee), signers, svm.latest_blockhash());
+        svm.send_transaction(tx).unwrap().compute_units_consumed
+    }
     pub fn create_secondary_mint(&mut self) -> Keypair {
         let mint = Keypair::new();
         let rent = self.svm.minimum_balance_for_rent_exemption(Mint::LEN);
@@ -428,14 +476,20 @@ impl Env {
             })
             .collect();
         let expected_code = anchor_lang::error::ERROR_CODE_OFFSET + expected as u32;
-        let err = Self::send_raw(svm, &[ix], fee, signers).expect_err("instruction should fail");
-        let code = match err {
-            TransactionError::InstructionError(_, InstructionError::Custom(c)) => c,
+        let tx =
+            Transaction::new_signed_with_payer(&[ix], Some(fee), signers, svm.latest_blockhash());
+        let failure = svm
+            .send_transaction(tx)
+            .expect_err("instruction should fail");
+        let err = failure.err;
+        let code = match &err {
+            TransactionError::InstructionError(_, InstructionError::Custom(c)) => *c,
             _ => panic!("expected custom error {expected_code}, got {err:?}"),
         };
         assert_eq!(
             code, expected_code,
-            "wrong custom error: expected {expected:?}"
+            "wrong custom error: expected {expected:?}; transaction error {err:?}; logs {:?}",
+            failure.meta.logs
         );
         let after: Vec<_> = watched
             .iter()

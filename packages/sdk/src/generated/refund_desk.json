@@ -9,13 +9,24 @@
   "instructions": [
     {
       "name": "add_support",
-      "discriminator": [39, 14, 137, 255, 69, 126, 235, 136],
+      "discriminator": [
+        39,
+        14,
+        137,
+        255,
+        69,
+        126,
+        235,
+        136
+      ],
       "accounts": [
         {
           "name": "owner",
           "writable": true,
           "signer": true,
-          "relations": ["shop"]
+          "relations": [
+            "shop"
+          ]
         },
         {
           "name": "shop"
@@ -27,7 +38,15 @@
             "seeds": [
               {
                 "kind": "const",
-                "value": [115, 117, 112, 112, 111, 114, 116]
+                "value": [
+                  115,
+                  117,
+                  112,
+                  112,
+                  111,
+                  114,
+                  116
+                ]
               },
               {
                 "kind": "account",
@@ -57,8 +76,125 @@
       ]
     },
     {
+      "name": "close_order",
+      "discriminator": [
+        90,
+        103,
+        209,
+        28,
+        7,
+        63,
+        168,
+        4
+      ],
+      "accounts": [
+        {
+          "name": "shop",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  104,
+                  111,
+                  112
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "shop.owner",
+                "account": "Shop"
+              },
+              {
+                "kind": "account",
+                "path": "shop.mint",
+                "account": "Shop"
+              }
+            ]
+          },
+          "relations": [
+            "order"
+          ]
+        },
+        {
+          "name": "order",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  100,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "shop"
+              },
+              {
+                "kind": "account",
+                "path": "order.order_id",
+                "account": "Order"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "order"
+              }
+            ]
+          }
+        },
+        {
+          "name": "rent_recipient",
+          "writable": true
+        },
+        {
+          "name": "merchant_token",
+          "writable": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "create_shop",
-      "discriminator": [83, 215, 157, 151, 185, 162, 84, 154],
+      "discriminator": [
+        83,
+        215,
+        157,
+        151,
+        185,
+        162,
+        84,
+        154
+      ],
       "accounts": [
         {
           "name": "owner",
@@ -72,7 +208,12 @@
             "seeds": [
               {
                 "kind": "const",
-                "value": [115, 104, 111, 112]
+                "value": [
+                  115,
+                  104,
+                  111,
+                  112
+                ]
               },
               {
                 "kind": "account",
@@ -105,7 +246,16 @@
     },
     {
       "name": "pay_order",
-      "discriminator": [52, 142, 74, 106, 147, 51, 53, 17],
+      "discriminator": [
+        52,
+        142,
+        74,
+        106,
+        147,
+        51,
+        53,
+        17
+      ],
       "accounts": [
         {
           "name": "payer",
@@ -123,7 +273,13 @@
             "seeds": [
               {
                 "kind": "const",
-                "value": [111, 114, 100, 101, 114]
+                "value": [
+                  111,
+                  114,
+                  100,
+                  101,
+                  114
+                ]
               },
               {
                 "kind": "account",
@@ -144,7 +300,13 @@
             "seeds": [
               {
                 "kind": "const",
-                "value": [118, 97, 117, 108, 116]
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
               },
               {
                 "kind": "account",
@@ -181,7 +343,16 @@
     },
     {
       "name": "refund",
-      "discriminator": [2, 96, 183, 251, 63, 208, 46, 46],
+      "discriminator": [
+        2,
+        96,
+        183,
+        251,
+        63,
+        208,
+        46,
+        46
+      ],
       "accounts": [
         {
           "name": "support",
@@ -189,7 +360,10 @@
         },
         {
           "name": "shop",
-          "relations": ["permission", "order"]
+          "relations": [
+            "permission",
+            "order"
+          ]
         },
         {
           "name": "permission",
@@ -198,7 +372,15 @@
             "seeds": [
               {
                 "kind": "const",
-                "value": [115, 117, 112, 112, 111, 114, 116]
+                "value": [
+                  115,
+                  117,
+                  112,
+                  112,
+                  111,
+                  114,
+                  116
+                ]
               },
               {
                 "kind": "account",
@@ -220,7 +402,13 @@
             "seeds": [
               {
                 "kind": "const",
-                "value": [111, 114, 100, 101, 114]
+                "value": [
+                  111,
+                  114,
+                  100,
+                  101,
+                  114
+                ]
               },
               {
                 "kind": "account",
@@ -242,7 +430,13 @@
             "seeds": [
               {
                 "kind": "const",
-                "value": [118, 97, 117, 108, 116]
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
               },
               {
                 "kind": "account",
@@ -279,16 +473,29 @@
     },
     {
       "name": "set_support",
-      "discriminator": [11, 134, 179, 121, 46, 61, 95, 221],
+      "discriminator": [
+        11,
+        134,
+        179,
+        121,
+        46,
+        61,
+        95,
+        221
+      ],
       "accounts": [
         {
           "name": "owner",
           "signer": true,
-          "relations": ["shop"]
+          "relations": [
+            "shop"
+          ]
         },
         {
           "name": "shop",
-          "relations": ["permission"]
+          "relations": [
+            "permission"
+          ]
         },
         {
           "name": "permission",
@@ -297,7 +504,15 @@
             "seeds": [
               {
                 "kind": "const",
-                "value": [115, 117, 112, 112, 111, 114, 116]
+                "value": [
+                  115,
+                  117,
+                  112,
+                  112,
+                  111,
+                  114,
+                  116
+                ]
               },
               {
                 "kind": "account",
@@ -326,42 +541,244 @@
           "type": "u64"
         }
       ]
+    },
+    {
+      "name": "settle",
+      "discriminator": [
+        175,
+        42,
+        185,
+        87,
+        144,
+        131,
+        102,
+        212
+      ],
+      "accounts": [
+        {
+          "name": "shop",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  104,
+                  111,
+                  112
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "shop.owner",
+                "account": "Shop"
+              },
+              {
+                "kind": "account",
+                "path": "shop.mint",
+                "account": "Shop"
+              }
+            ]
+          },
+          "relations": [
+            "order"
+          ]
+        },
+        {
+          "name": "order",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  111,
+                  114,
+                  100,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "shop"
+              },
+              {
+                "kind": "account",
+                "path": "order.order_id",
+                "account": "Order"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "order"
+              }
+            ]
+          }
+        },
+        {
+          "name": "merchant_token",
+          "writable": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": []
     }
   ],
   "accounts": [
     {
       "name": "Order",
-      "discriminator": [134, 173, 223, 185, 77, 86, 28, 51]
+      "discriminator": [
+        134,
+        173,
+        223,
+        185,
+        77,
+        86,
+        28,
+        51
+      ]
     },
     {
       "name": "Shop",
-      "discriminator": [57, 31, 123, 216, 254, 72, 11, 77]
+      "discriminator": [
+        57,
+        31,
+        123,
+        216,
+        254,
+        72,
+        11,
+        77
+      ]
     },
     {
       "name": "SupportPermission",
-      "discriminator": [41, 132, 50, 52, 127, 57, 53, 254]
+      "discriminator": [
+        41,
+        132,
+        50,
+        52,
+        127,
+        57,
+        53,
+        254
+      ]
     }
   ],
   "events": [
     {
+      "name": "OrderClosed",
+      "discriminator": [
+        237,
+        77,
+        101,
+        123,
+        72,
+        43,
+        149,
+        123
+      ]
+    },
+    {
       "name": "OrderPaid",
-      "discriminator": [228, 254, 193, 72, 11, 166, 51, 231]
+      "discriminator": [
+        228,
+        254,
+        193,
+        72,
+        11,
+        166,
+        51,
+        231
+      ]
+    },
+    {
+      "name": "OrderSettled",
+      "discriminator": [
+        32,
+        21,
+        123,
+        33,
+        68,
+        59,
+        136,
+        131
+      ]
     },
     {
       "name": "Refunded",
-      "discriminator": [35, 103, 149, 246, 196, 123, 221, 99]
+      "discriminator": [
+        35,
+        103,
+        149,
+        246,
+        196,
+        123,
+        221,
+        99
+      ]
     },
     {
       "name": "ShopCreated",
-      "discriminator": [78, 4, 4, 127, 138, 229, 203, 228]
+      "discriminator": [
+        78,
+        4,
+        4,
+        127,
+        138,
+        229,
+        203,
+        228
+      ]
     },
     {
       "name": "SupportAdded",
-      "discriminator": [220, 30, 42, 248, 59, 221, 28, 109]
+      "discriminator": [
+        220,
+        30,
+        42,
+        248,
+        59,
+        221,
+        28,
+        109
+      ]
     },
     {
       "name": "SupportUpdated",
-      "discriminator": [3, 112, 70, 182, 103, 36, 49, 197]
+      "discriminator": [
+        3,
+        112,
+        70,
+        182,
+        103,
+        36,
+        49,
+        197
+      ]
     }
   ],
   "errors": [
@@ -524,6 +941,62 @@
       }
     },
     {
+      "name": "OrderClosed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema_version",
+            "type": "u8"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "shop",
+            "type": "pubkey"
+          },
+          {
+            "name": "order",
+            "type": "pubkey"
+          },
+          {
+            "name": "order_id",
+            "type": "u64"
+          },
+          {
+            "name": "payer",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount_paid",
+            "type": "u64"
+          },
+          {
+            "name": "amount_refunded",
+            "type": "u64"
+          },
+          {
+            "name": "settled_amount",
+            "type": "u64"
+          },
+          {
+            "name": "dust_swept",
+            "type": "u64"
+          },
+          {
+            "name": "order_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "vault_lamports",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "OrderPaid",
       "type": {
         "kind": "struct",
@@ -563,6 +1036,50 @@
           {
             "name": "refund_deadline",
             "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OrderSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema_version",
+            "type": "u8"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "shop",
+            "type": "pubkey"
+          },
+          {
+            "name": "order",
+            "type": "pubkey"
+          },
+          {
+            "name": "order_id",
+            "type": "u64"
+          },
+          {
+            "name": "principal",
+            "type": "u64"
+          },
+          {
+            "name": "surplus",
+            "type": "u64"
+          },
+          {
+            "name": "total_transferred",
+            "type": "u64"
+          },
+          {
+            "name": "merchant",
+            "type": "pubkey"
           }
         ]
       }

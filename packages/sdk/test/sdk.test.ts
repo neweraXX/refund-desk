@@ -5,6 +5,8 @@ import { Keypair, PublicKey, TransactionInstruction } from '@solana/web3.js';
 import {
   ata,
   buildRefund,
+  buildSettle,
+  buildCloseOrder,
   decodeProgramError,
   deriveAddresses,
   errorMessage,
@@ -92,6 +94,35 @@ test('refund builder puts the explicit destination and vault PDA in IDL accounts
   assert.equal(calls.length, 1);
   assert.equal(calls[0].accounts.payerToken.toBase58(), destination.toBase58());
   assert.equal(calls[0].accounts.vault.toBase58(), expected.vault.toBase58());
+});
+
+test('settlement builders derive the order and vault PDAs and pin the rent recipient', async () => {
+  const calls: CapturedInstruction[] = [];
+  const program = stubProgram(calls);
+  const owner = Keypair.generate().publicKey;
+  const payer = Keypair.generate().publicKey;
+  const mint = Keypair.generate().publicKey;
+  const merchantToken = Keypair.generate().publicKey;
+  const expected = deriveAddresses(owner, mint, owner, 12n);
+
+  await buildSettle(program, owner, mint, 12n, merchantToken);
+  assert.equal(calls[0].name, 'settle');
+  assert.equal(calls[0].accounts.order.toBase58(), expected.order.toBase58());
+  assert.equal(calls[0].accounts.vault.toBase58(), expected.vault.toBase58());
+  assert.equal(
+    calls[0].accounts.merchantToken.toBase58(),
+    merchantToken.toBase58(),
+  );
+
+  await buildCloseOrder(program, owner, mint, 12n, payer, merchantToken);
+  assert.equal(calls[1].name, 'closeOrder');
+  assert.equal(calls[1].accounts.order.toBase58(), expected.order.toBase58());
+  assert.equal(calls[1].accounts.vault.toBase58(), expected.vault.toBase58());
+  assert.equal(calls[1].accounts.rentRecipient.toBase58(), payer.toBase58());
+  assert.equal(
+    calls[1].accounts.merchantToken.toBase58(),
+    merchantToken.toBase58(),
+  );
 });
 
 test('program errors map to Vietnamese messages and expose their error code', () => {

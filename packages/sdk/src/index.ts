@@ -191,6 +191,44 @@ export const buildRefund = (
   });
 };
 
+export const buildSettle = (
+  program: Program,
+  owner: PublicKey,
+  mint: PublicKey,
+  orderId: bigint,
+  merchantToken: PublicKey,
+) => {
+  const addresses = deriveAddresses(owner, mint, owner, orderId);
+  return instructions(program, 'settle', [], {
+    shop: addresses.shop,
+    order: addresses.order,
+    vault: addresses.vault,
+    merchantToken,
+    mint,
+    tokenProgram: TOKEN_PROGRAM_ID,
+  });
+};
+
+export const buildCloseOrder = (
+  program: Program,
+  owner: PublicKey,
+  mint: PublicKey,
+  orderId: bigint,
+  payer: PublicKey,
+  merchantToken: PublicKey,
+) => {
+  const addresses = deriveAddresses(owner, mint, owner, orderId);
+  return instructions(program, 'closeOrder', [], {
+    shop: addresses.shop,
+    order: addresses.order,
+    vault: addresses.vault,
+    rentRecipient: payer,
+    merchantToken,
+    mint,
+    tokenProgram: TOKEN_PROGRAM_ID,
+  });
+};
+
 export async function readAccount(
   program: Program,
   kind: 'shop' | 'permission' | 'order',

@@ -6,13 +6,15 @@ pub mod events;
 pub mod instructions;
 pub mod state;
 pub(crate) use instructions::add_support::__client_accounts_add_support;
+pub(crate) use instructions::close_order::__client_accounts_close_order;
 pub(crate) use instructions::create_shop::__client_accounts_create_shop;
 pub(crate) use instructions::pay_order::__client_accounts_pay_order;
 pub(crate) use instructions::refund::__client_accounts_refund;
 pub(crate) use instructions::set_support::__client_accounts_set_support;
+pub(crate) use instructions::settle::__client_accounts_settle;
 pub use instructions::{
-    add_support::AddSupport, create_shop::CreateShop, pay_order::PayOrder, refund::Refund,
-    set_support::SetSupport,
+    add_support::AddSupport, close_order::CloseOrder, create_shop::CreateShop, pay_order::PayOrder,
+    refund::Refund, set_support::SetSupport, settle::Settle,
 };
 
 declare_id!("HPQs6iKJhxffEqymYxcXoE2MGV3zm1CrD7kGkCF6Naux");
@@ -53,5 +55,14 @@ pub mod refund_desk {
         expected_permission_revision: u64,
     ) -> Result<()> {
         instructions::refund::handler(ctx, amount, expected_refunded, expected_permission_revision)
+    }
+
+    // Anyone may settle or close an expired order; account constraints pin destinations.
+    pub fn settle(ctx: Context<Settle>) -> Result<()> {
+        instructions::settle::handler(ctx)
+    }
+
+    pub fn close_order(ctx: Context<CloseOrder>) -> Result<()> {
+        instructions::close_order::handler(ctx)
     }
 }

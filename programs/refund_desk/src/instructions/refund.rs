@@ -1,5 +1,5 @@
 use crate::{
-    constants::*,
+    constants::{ORDER_SEED, SECONDS_PER_DAY, SUPPORT_SEED, VAULT_SEED},
     errors::RefundDeskError,
     events,
     state::{Order, Shop, SupportPermission},
@@ -60,37 +60,6 @@ pub fn handler(
         ctx.accounts.permission.authority,
         ctx.accounts.support.key(),
         RefundDeskError::WrongAuthority
-    );
-    let (permission_key, permission_bump) = Pubkey::find_program_address(
-        &[
-            SUPPORT_SEED,
-            ctx.accounts.shop.key().as_ref(),
-            ctx.accounts.support.key().as_ref(),
-        ],
-        ctx.program_id,
-    );
-    require_keys_eq!(
-        ctx.accounts.permission.key(),
-        permission_key,
-        RefundDeskError::WrongShop
-    );
-    require!(
-        ctx.accounts.permission.bump == permission_bump,
-        RefundDeskError::WrongShop
-    );
-    let order_id_seed = ctx.accounts.order.order_id.to_le_bytes();
-    let (order_key, order_bump) = Pubkey::find_program_address(
-        &[ORDER_SEED, ctx.accounts.shop.key().as_ref(), &order_id_seed],
-        ctx.program_id,
-    );
-    require_keys_eq!(
-        ctx.accounts.order.key(),
-        order_key,
-        RefundDeskError::WrongShop
-    );
-    require!(
-        ctx.accounts.order.bump == order_bump,
-        RefundDeskError::WrongShop
     );
     let p = &mut ctx.accounts.permission;
     let o = &mut ctx.accounts.order;

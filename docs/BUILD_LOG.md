@@ -15,3 +15,12 @@
 - LiteSVM chạy `.so` thật: 9/9 integration test pass offline, gồm câu chuyện demo, owner/revision/quota UTC, payment, replay CAS qua blockhash mới, order limit, quota đa đơn, deadline-1/deadline, Token-2022 và permission/order từ shop khác. Test runner cuối khoảng 10 giây trong container amd64 giả lập (2.31 giây thời gian test thực thi).
 - LiteSVM 0.10.0 và bộ version Anchor đã ghim từ M0 được giữ nguyên; không thêm crate.
 - Chưa nằm trong lát cắt: settle/close, donation/prefund, account giả/owner/discriminator/version, overflow/clock regression và property test.
+
+27/11/2026 — hoàn thiện vòng đời SETTLE-CLOSE (làm TRONG hackathon)
+
+- Thêm `settle` cho fee payer bất kỳ sau deadline; chuyển toàn bộ vault cho token account của merchant, chỉ ghi principal vào `settled_amount` và phát `OrderSettled`.
+- Thêm `close_order`: yêu cầu đã settle và đúng rent recipient là payer; sweep donation còn lại, đóng vault và Order, phát `OrderClosed`.
+- Bỏ hai lần tự tìm PDA lặp lại trong `refund`; giữ Anchor seed checks và kiểm quan hệ shop.
+- LiteSVM chạy `.so` thật: 13/13 integration test pass offline, trong đó 4 test settlement/close/donation, kiểm lỗi có tên và bảo toàn lamports/token. CU của kịch bản vòng đời nằm trong `docs/COMPUTE_UNITS.md`.
+- SDK thêm `buildSettle` và `buildCloseOrder` cùng test account/PDA; IDL cập nhật qua build.
+- Lệch so với kiến trúc: test prefund PDA chưa được bổ sung; destination/vault authority và mint được kiểm trong handler để trả lỗi nghiệp vụ có tên.
