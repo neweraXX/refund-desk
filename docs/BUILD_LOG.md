@@ -7,3 +7,11 @@
 - Doctor thực tế: Anchor CLI 1.0.2; Solana CLI 3.1.10; rustc/cargo 1.95.0; platform-tools v1.52 (rustc 1.89.0); x86_64.
 - Lệch kế hoạch: LiteSVM 0.8.2 không resolve với Anchor 1.0.2 do yêu cầu `solana-sdk-ids ~3.0` xung đột với Anchor 1.0.2 yêu cầu 3.1.0. LiteSVM 0.9.0 cũng không resolve test graph: nó buộc `solana-instruction ~3.1`, xung đột `solana-system-interface 3.3.0` cần `^3.5.0`. Dùng LiteSVM 0.10.0, bản gần nhất đã resolve và chạy đủ 3 test offline; anchor-lang/anchor-spl vẫn pin 1.0.2. Dùng SPL Token 9.0.0 và Solana SDK 3.0.0 cho test crate để khớp API; `anchor-spl` bật feature thực tế `spl-token-interface` (không có feature `token_interface`).
 - Build `anchor build` yêu cầu bật `overflow-checks` và `idl-build`; hai mục này đã được khai báo trong Cargo.toml.
+
+26/11/2026 — hoàn thành SLICE-1
+
+- Thay placeholder M0 bằng `create_shop`, `add_support`, `set_support`, `pay_order`, `refund`; mỗi instruction có module riêng. `ping`/`Pong` bị loại bỏ.
+- `build.sh` pass offline, sinh `.so` và IDL. Anchor/SBF có in cảnh báo stack từ proc-macro `anchor-syn` đã ghim 1.0.2; crate RefundDesk không còn warning Rust `cfg` riêng.
+- LiteSVM chạy `.so` thật: 9/9 integration test pass offline, gồm câu chuyện demo, owner/revision/quota UTC, payment, replay CAS qua blockhash mới, order limit, quota đa đơn, deadline-1/deadline, Token-2022 và permission/order từ shop khác. Test runner cuối khoảng 10 giây trong container amd64 giả lập (2.31 giây thời gian test thực thi).
+- LiteSVM 0.10.0 và bộ version Anchor đã ghim từ M0 được giữ nguyên; không thêm crate.
+- Chưa nằm trong lát cắt: settle/close, donation/prefund, account giả/owner/discriminator/version, overflow/clock regression và property test.

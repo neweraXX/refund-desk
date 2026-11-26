@@ -12,6 +12,9 @@ name = "refund_desk"
 no-entrypoint = []
 no-idl = []
 no-log-ix-name = []
+custom-heap = []
+custom-panic = []
+anchor-debug = []
 cpi = ["no-entrypoint"]
 default = []
 idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
@@ -19,3 +22,17 @@ idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
 [dependencies]
 anchor-lang = "=1.0.2"
 anchor-spl = { version = "=1.0.2", features = ["spl-token-interface"] }
+
+# anchor-lang 1.0.2 khai báo các crate macro bằng "^1.0.2" nên cargo tự kéo lên 1.2.x;
+# macro 1.2.x sinh code gọi API không có trong anchor-lang 1.0.2 (create_account_allow_prefund).
+# Ghim trực tiếp để cả bộ Anchor khớp CLI 1.0.2.
+anchor-syn = "=1.0.2"
+anchor-derive-accounts = "=1.0.2"
+anchor-derive-serde = "=1.0.2"
+anchor-derive-space = "=1.0.2"
+anchor-attribute-access-control = "=1.0.2"
+anchor-attribute-account = "=1.0.2"
+anchor-attribute-constant = "=1.0.2"
+anchor-attribute-error = "=1.0.2"
+anchor-attribute-event = "=1.0.2"
+anchor-attribute-program = "=1.0.2"

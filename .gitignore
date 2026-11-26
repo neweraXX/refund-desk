@@ -3,9 +3,11 @@ target/
 .anchor/
 test-ledger/
 .env
+apps/web/.env.local
 *.keypair.json
 target/deploy/*-keypair.json
 keys/
 .drun/
 dist/
+*.tsbuildinfo
 .cargo-home/
