@@ -1,0 +1,141 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f5f6f8;
+  color: #17202b;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+main {
+  max-width: 1000px;
+  margin: auto;
+  padding: 32px 20px;
+}
+header {
+  background: #142c3a;
+  color: #fff;
+  padding: 36px;
+  border-radius: 18px;
+}
+h1 {
+  font-size: clamp(30px, 5vw, 50px);
+  line-height: 1.05;
+  max-width: 720px;
+  margin: 14px 0;
+}
+.eyebrow {
+  letter-spacing: 0.12em;
+  font-size: 12px;
+  color: #8ce1c2;
+  font-weight: 700;
+}
+.quote {
+  font-size: 18px;
+  color: #d3e1e8;
+  margin: 24px 0;
+}
+.primary {
+  background: #6ce0b3 !important;
+  color: #123 !important;
+  font-weight: 800;
+}
+.notice {
+  font-size: 13px;
+  color: #687783;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin: 24px 0;
+}
+.columns article,
+.balances,
+.card {
+  background: white;
+  border: 1px solid #dfe5e9;
+  border-radius: 14px;
+  padding: 22px;
+}
+.columns article h2 {
+  margin-top: 0;
+}
+.columns small {
+  font-size: 13px;
+  color: #64717a;
+}
+.step {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+.step button {
+  flex: 1;
+  text-align: left;
+}
+.step span {
+  font-size: 12px;
+  color: #64717a;
+}
+button {
+  border: 1px solid #bfcbd2;
+  border-radius: 9px;
+  padding: 12px 15px;
+  background: #fff;
+  color: #17202b;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.balancegrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.balancegrid div {
+  background: #f3f6f7;
+  padding: 14px;
+  border-radius: 9px;
+  display: grid;
+}
+.balancegrid strong {
+  margin-top: 8px;
+}
+.receipt {
+  padding: 10px;
+  background: #f4f6f7;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.expected {
+  color: #177344;
+  font-weight: 700;
+}
+.mismatch {
+  color: #a63124;
+}
+.controls {
+  display: flex;
+  gap: 10px;
+  padding: 18px 0;
+}
+footer {
+  padding: 25px 0;
+  color: #64717a;
+  font-size: 13px;
+}
+@media (max-width: 680px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+  .balancegrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

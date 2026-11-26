@@ -1,0 +1,23 @@
+{
+  "name": "refund-desk-demo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/sdk",
+    "apps/web"
+  ],
+  "scripts": {
+    "test-sdk": "npm --workspace @refund-desk/sdk test",
+    "test-web": "npm --workspace @refund-desk/web test",
+    "typecheck": "tsc --noEmit -p tsconfig.tools.json && npm --workspace @refund-desk/sdk run typecheck && npm --workspace @refund-desk/web run typecheck",
+    "build": "npm --workspace @refund-desk/web run build",
+    "format": "prettier --write \"**/*.{ts,tsx,json,css}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,json,css}\""
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "prettier": "3.10.1",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3"
+  }
+}

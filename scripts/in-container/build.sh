@@ -8,3 +8,5 @@ if [[ ! -f target/deploy/refund_desk-keypair.json ]]; then
 fi
 anchor keys sync
 anchor build
+mkdir -p packages/sdk/src/generated
+cp target/idl/refund_desk.json packages/sdk/src/generated/refund_desk.json

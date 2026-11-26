@@ -1,0 +1,839 @@
+{
+  "address": "HPQs6iKJhxffEqymYxcXoE2MGV3zm1CrD7kGkCF6Naux",
+  "metadata": {
+    "name": "refund_desk",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "RefundDesk on-chain program"
+  },
+  "instructions": [
+    {
+      "name": "add_support",
+      "discriminator": [39, 14, 137, 255, 69, 126, 235, 136],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true,
+          "relations": ["shop"]
+        },
+        {
+          "name": "shop"
+        },
+        {
+          "name": "permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 117, 112, 112, 111, 114, 116]
+              },
+              {
+                "kind": "account",
+                "path": "shop"
+              },
+              {
+                "kind": "arg",
+                "path": "authority"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "authority",
+          "type": "pubkey"
+        },
+        {
+          "name": "quota_per_period",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "create_shop",
+      "discriminator": [83, 215, 157, 151, 185, 162, 84, 154],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "shop",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 104, 111, 112]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "refund_window_secs",
+          "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "pay_order",
+      "discriminator": [52, 142, 74, 106, 147, 51, 53, 17],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "shop",
+          "writable": true
+        },
+        {
+          "name": "order",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [111, 114, 100, 101, 114]
+              },
+              {
+                "kind": "account",
+                "path": "shop"
+              },
+              {
+                "kind": "account",
+                "path": "shop.next_order_id",
+                "account": "Shop"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [118, 97, 117, 108, 116]
+              },
+              {
+                "kind": "account",
+                "path": "order"
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer_token",
+          "writable": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "expected_order_id",
+          "type": "u64"
+        },
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "refund",
+      "discriminator": [2, 96, 183, 251, 63, 208, 46, 46],
+      "accounts": [
+        {
+          "name": "support",
+          "signer": true
+        },
+        {
+          "name": "shop",
+          "relations": ["permission", "order"]
+        },
+        {
+          "name": "permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 117, 112, 112, 111, 114, 116]
+              },
+              {
+                "kind": "account",
+                "path": "permission.shop",
+                "account": "SupportPermission"
+              },
+              {
+                "kind": "account",
+                "path": "permission.authority",
+                "account": "SupportPermission"
+              }
+            ]
+          }
+        },
+        {
+          "name": "order",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [111, 114, 100, 101, 114]
+              },
+              {
+                "kind": "account",
+                "path": "order.shop",
+                "account": "Order"
+              },
+              {
+                "kind": "account",
+                "path": "order.order_id",
+                "account": "Order"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [118, 97, 117, 108, 116]
+              },
+              {
+                "kind": "account",
+                "path": "order"
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer_token",
+          "writable": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "expected_refunded",
+          "type": "u64"
+        },
+        {
+          "name": "expected_permission_revision",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "set_support",
+      "discriminator": [11, 134, 179, 121, 46, 61, 95, 221],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": ["shop"]
+        },
+        {
+          "name": "shop",
+          "relations": ["permission"]
+        },
+        {
+          "name": "permission",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 117, 112, 112, 111, 114, 116]
+              },
+              {
+                "kind": "account",
+                "path": "shop"
+              },
+              {
+                "kind": "account",
+                "path": "permission.authority",
+                "account": "SupportPermission"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "active",
+          "type": "bool"
+        },
+        {
+          "name": "quota_per_period",
+          "type": "u64"
+        },
+        {
+          "name": "expected_revision",
+          "type": "u64"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Order",
+      "discriminator": [134, 173, 223, 185, 77, 86, 28, 51]
+    },
+    {
+      "name": "Shop",
+      "discriminator": [57, 31, 123, 216, 254, 72, 11, 77]
+    },
+    {
+      "name": "SupportPermission",
+      "discriminator": [41, 132, 50, 52, 127, 57, 53, 254]
+    }
+  ],
+  "events": [
+    {
+      "name": "OrderPaid",
+      "discriminator": [228, 254, 193, 72, 11, 166, 51, 231]
+    },
+    {
+      "name": "Refunded",
+      "discriminator": [35, 103, 149, 246, 196, 123, 221, 99]
+    },
+    {
+      "name": "ShopCreated",
+      "discriminator": [78, 4, 4, 127, 138, 229, 203, 228]
+    },
+    {
+      "name": "SupportAdded",
+      "discriminator": [220, 30, 42, 248, 59, 221, 28, 109]
+    },
+    {
+      "name": "SupportUpdated",
+      "discriminator": [3, 112, 70, 182, 103, 36, 49, 197]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "InvalidAmount"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidRefundWindow"
+    },
+    {
+      "code": 6002,
+      "name": "UnsupportedTokenProgram"
+    },
+    {
+      "code": 6003,
+      "name": "UnsupportedMint"
+    },
+    {
+      "code": 6004,
+      "name": "WrongMint"
+    },
+    {
+      "code": 6005,
+      "name": "WrongShop"
+    },
+    {
+      "code": 6006,
+      "name": "WrongAuthority"
+    },
+    {
+      "code": 6007,
+      "name": "WrongPayerTokenAccount"
+    },
+    {
+      "code": 6008,
+      "name": "WrongRefundDestination"
+    },
+    {
+      "code": 6009,
+      "name": "WrongMerchantDestination"
+    },
+    {
+      "code": 6010,
+      "name": "InvalidVault"
+    },
+    {
+      "code": 6011,
+      "name": "StaleOrderId"
+    },
+    {
+      "code": 6012,
+      "name": "RefundWindowClosed"
+    },
+    {
+      "code": 6013,
+      "name": "RefundWindowOpen"
+    },
+    {
+      "code": 6014,
+      "name": "PermissionRevoked"
+    },
+    {
+      "code": 6015,
+      "name": "StalePermission"
+    },
+    {
+      "code": 6016,
+      "name": "StaleRefundState"
+    },
+    {
+      "code": 6017,
+      "name": "OrderLimitExceeded"
+    },
+    {
+      "code": 6018,
+      "name": "QuotaExceeded"
+    },
+    {
+      "code": 6019,
+      "name": "AlreadySettled"
+    },
+    {
+      "code": 6020,
+      "name": "OrderNotSettled"
+    },
+    {
+      "code": 6021,
+      "name": "ArithmeticOverflow"
+    },
+    {
+      "code": 6022,
+      "name": "VaultBalanceMismatch"
+    },
+    {
+      "code": 6023,
+      "name": "ClockRegression"
+    },
+    {
+      "code": 6024,
+      "name": "UnsupportedAccountVersion"
+    }
+  ],
+  "types": [
+    {
+      "name": "Order",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema_version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "shop",
+            "type": "pubkey"
+          },
+          {
+            "name": "payer",
+            "type": "pubkey"
+          },
+          {
+            "name": "order_id",
+            "type": "u64"
+          },
+          {
+            "name": "amount_paid",
+            "type": "u64"
+          },
+          {
+            "name": "amount_refunded",
+            "type": "u64"
+          },
+          {
+            "name": "settled_amount",
+            "type": "u64"
+          },
+          {
+            "name": "paid_at",
+            "type": "i64"
+          },
+          {
+            "name": "refund_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "settled",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OrderPaid",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema_version",
+            "type": "u8"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "shop",
+            "type": "pubkey"
+          },
+          {
+            "name": "order",
+            "type": "pubkey"
+          },
+          {
+            "name": "order_id",
+            "type": "u64"
+          },
+          {
+            "name": "payer",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount_paid",
+            "type": "u64"
+          },
+          {
+            "name": "paid_at",
+            "type": "i64"
+          },
+          {
+            "name": "refund_deadline",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Refunded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema_version",
+            "type": "u8"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "shop",
+            "type": "pubkey"
+          },
+          {
+            "name": "order",
+            "type": "pubkey"
+          },
+          {
+            "name": "order_id",
+            "type": "u64"
+          },
+          {
+            "name": "payer",
+            "type": "pubkey"
+          },
+          {
+            "name": "support",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "total_refunded",
+            "type": "u64"
+          },
+          {
+            "name": "period_index",
+            "type": "u64"
+          },
+          {
+            "name": "spent_in_period",
+            "type": "u64"
+          },
+          {
+            "name": "remaining_quota",
+            "type": "u64"
+          },
+          {
+            "name": "permission_revision",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Shop",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema_version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_program",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint_decimals",
+            "type": "u8"
+          },
+          {
+            "name": "refund_window_secs",
+            "type": "u32"
+          },
+          {
+            "name": "next_order_id",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ShopCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema_version",
+            "type": "u8"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "shop",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "decimals",
+            "type": "u8"
+          },
+          {
+            "name": "refund_window_secs",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SupportAdded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema_version",
+            "type": "u8"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "shop",
+            "type": "pubkey"
+          },
+          {
+            "name": "permission",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "quota_per_period",
+            "type": "u64"
+          },
+          {
+            "name": "period_index",
+            "type": "u64"
+          },
+          {
+            "name": "revision",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SupportPermission",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema_version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "shop",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "active",
+            "type": "bool"
+          },
+          {
+            "name": "quota_per_period",
+            "type": "u64"
+          },
+          {
+            "name": "period_index",
+            "type": "u64"
+          },
+          {
+            "name": "spent_in_period",
+            "type": "u64"
+          },
+          {
+            "name": "revision",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SupportUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema_version",
+            "type": "u8"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "shop",
+            "type": "pubkey"
+          },
+          {
+            "name": "permission",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "active",
+            "type": "bool"
+          },
+          {
+            "name": "quota_per_period",
+            "type": "u64"
+          },
+          {
+            "name": "period_index",
+            "type": "u64"
+          },
+          {
+            "name": "spent_in_period",
+            "type": "u64"
+          },
+          {
+            "name": "revision",
+            "type": "u64"
+          }
+        ]
+      }
+    }
+  ]
+}
