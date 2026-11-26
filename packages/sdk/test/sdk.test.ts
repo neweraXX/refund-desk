@@ -99,7 +99,7 @@ test('program errors map to Vietnamese messages and expose their error code', ()
   assert.equal(programErrorCode(error), 'WrongRefundDestination');
   assert.equal(
     errorMessage(error),
-    'Chỉ được hoàn về token account thuộc ví đã thanh toán.',
+    'Chỉ được hoàn về đúng ví khách đã thanh toán.',
   );
   assert.match(errorMessage(new Error('Error Code: QuotaExceeded')), /hạn mức/);
 });

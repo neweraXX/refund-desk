@@ -15,6 +15,7 @@
     "@solana/spl-token": "0.4.15",
     "@solana/web3.js": "1.99.0",
     "buffer": "6.0.3",
+    "motion": "12.23.24",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },

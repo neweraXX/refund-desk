@@ -25,10 +25,25 @@
   overflow: hidden;
   color: var(--mf-text);
   background:
-    radial-gradient(ellipse at 18% 10%, rgba(91, 159, 123, 0.14), transparent 36%),
-    radial-gradient(ellipse at 90% 86%, rgba(145, 107, 75, 0.12), transparent 34%),
+    radial-gradient(
+      ellipse at 18% 10%,
+      rgba(91, 159, 123, 0.14),
+      transparent 36%
+    ),
+    radial-gradient(
+      ellipse at 90% 86%,
+      rgba(145, 107, 75, 0.12),
+      transparent 34%
+    ),
     #07110f;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
 }
 
 .mf-page button,
@@ -47,6 +62,18 @@
 }
 
 .mf-story {
+  --mf-ink: #07110f;
+  --mf-panel: #0d1b18;
+  --mf-card: #12241f;
+  --mf-card-bright: #172d27;
+  --mf-line: rgba(198, 224, 210, 0.13);
+  --mf-text: #f2f5e9;
+  --mf-muted: #9baea3;
+  --mf-subtle: #6f8479;
+  --mf-mint: #a8edc8;
+  --mf-mint-deep: #64c99b;
+  --mf-coral: #fa8977;
+  --mf-coral-soft: rgba(250, 137, 119, 0.12);
   position: relative;
   display: flex;
   width: min(100%, 1120px);
@@ -55,11 +82,18 @@
   padding: clamp(20px, 3.2vw, 38px) clamp(20px, 4vw, 50px) 24px;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 52% -12%, rgba(169, 236, 195, 0.085), transparent 48%),
+    radial-gradient(
+      ellipse at 52% -12%,
+      rgba(169, 236, 195, 0.085),
+      transparent 48%
+    ),
     linear-gradient(145deg, rgba(19, 36, 31, 0.98), rgba(9, 22, 19, 0.99));
   border: 1px solid rgba(196, 224, 206, 0.16);
   border-radius: 26px;
-  box-shadow: 0 32px 110px rgba(0, 0, 0, 0.46), inset 0 1px rgba(255, 255, 255, 0.035);
+  box-shadow:
+    0 32px 110px rgba(0, 0, 0, 0.46),
+    inset 0 1px rgba(255, 255, 255, 0.035);
+  color: var(--mf-text);
 }
 
 .mf-topbar,
@@ -80,6 +114,31 @@
   gap: 14px;
   padding-bottom: 22px;
   border-bottom: 1px solid var(--mf-line);
+}
+
+.mf-story > .mf-topbar {
+  padding: 0 0 22px;
+  color: var(--mf-text);
+  background: transparent;
+  border-radius: 0;
+}
+
+.mf-source-label {
+  align-self: flex-start;
+  margin: 12px 0 -12px;
+  padding: 6px 10px;
+  color: #c4e8d1;
+  background: rgba(168, 237, 200, 0.08);
+  border: 1px solid rgba(168, 237, 200, 0.16);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.mf-source-label--demo {
+  color: #f1d6a8;
+  background: rgba(241, 214, 168, 0.07);
+  border-color: rgba(241, 214, 168, 0.17);
 }
 
 .mf-brand {
@@ -238,7 +297,11 @@
   align-content: center;
   padding: clamp(18px, 3vw, 28px);
   background:
-    radial-gradient(ellipse at 80% 0%, rgba(250, 137, 119, 0.11), transparent 42%),
+    radial-gradient(
+      ellipse at 80% 0%,
+      rgba(250, 137, 119, 0.11),
+      transparent 42%
+    ),
     linear-gradient(150deg, rgba(21, 39, 33, 0.95), rgba(12, 26, 22, 0.9));
   border: 1px solid rgba(189, 216, 194, 0.13);
   border-radius: 18px;
@@ -311,7 +374,9 @@
   min-width: 0;
   align-items: center;
   gap: 9px;
-  transition: filter 180ms ease, opacity 180ms ease;
+  transition:
+    filter 180ms ease,
+    opacity 180ms ease;
 }
 
 .mf-person--revoked {
@@ -369,7 +434,7 @@
   height: 1px;
   flex: 1;
   background: rgba(177, 207, 185, 0.2);
-  content: "";
+  content: '';
 }
 
 .mf-people-divider span {
@@ -414,7 +479,14 @@
   width: 100%;
   height: auto;
   overflow: visible;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
 }
 
 .mf-svg-route {
@@ -653,7 +725,9 @@
   color: #98ac9d;
   font-size: 10px;
   opacity: 0.48;
-  transition: color 240ms ease, opacity 240ms ease;
+  transition:
+    color 240ms ease,
+    opacity 240ms ease;
 }
 
 .mf-refund-result--active {
@@ -839,7 +913,9 @@
 
 .mf-agent-state {
   justify-content: space-between;
-  transition: background 260ms ease, border-color 260ms ease;
+  transition:
+    background 260ms ease,
+    border-color 260ms ease;
 }
 
 .mf-agent-state--revoked {
@@ -883,7 +959,11 @@
   padding: 19px 18px 16px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 100% 0%, rgba(168, 237, 200, 0.09), transparent 44%),
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(168, 237, 200, 0.09),
+      transparent 44%
+    ),
     linear-gradient(145deg, rgba(22, 42, 34, 0.94), rgba(13, 27, 23, 0.96));
   border: 1px solid rgba(184, 216, 191, 0.15);
   border-radius: 13px;
@@ -1064,7 +1144,11 @@
   cursor: pointer;
   font-size: 10px;
   font-weight: 600;
-  transition: color 140ms ease, background 140ms ease, border-color 140ms ease, transform 140ms ease;
+  transition:
+    color 140ms ease,
+    background 140ms ease,
+    border-color 140ms ease,
+    transform 140ms ease;
 }
 
 .mf-nav-button:hover:not(:disabled) {
@@ -1107,8 +1191,14 @@
 }
 
 @keyframes mf-balance-flash {
-  0%, 100% { filter: brightness(1); }
-  30%, 55% { filter: brightness(1.55); }
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  30%,
+  55% {
+    filter: brightness(1.55);
+  }
 }
 
 @media (max-width: 760px) {
@@ -1125,6 +1215,10 @@
   }
 
   .mf-topbar {
+    padding-bottom: 16px;
+  }
+
+  .mf-story > .mf-topbar {
     padding-bottom: 16px;
   }
 

@@ -9,5 +9,6 @@ target/deploy/*-keypair.json
 keys/
 .drun/
 dist/
+shots/
 *.tsbuildinfo
 .cargo-home/

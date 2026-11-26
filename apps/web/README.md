@@ -1,5 +1,9 @@
 # Chạy demo RefundDesk local trên devnet
 
+## Story mode
+
+Story mode là component sinh bằng v0 (commit gốc `05e22c1`), sau đó được chỉnh tay để dùng dữ liệu giao dịch devnet của demo. Trước khi chạy, nội dung hiển thị dữ liệu minh hoạ; sau khi đủ các bước và chữ ký giao dịch, Story mode chuyển sang số dư, lỗi đã giải mã và liên kết Explorer thật.
+
 Trang này tạo giao dịch thật trên Solana devnet. DemoUSD chỉ là token thử nghiệm, không có giá trị USD. Program phải được deploy đúng ID trong Anchor/IDL trước khi bắt đầu.
 
 ## Chuẩn bị và chạy

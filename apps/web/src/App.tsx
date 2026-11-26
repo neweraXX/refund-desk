@@ -1,12 +1,22 @@
+import { useMemo } from 'react';
 import { BalanceGrid } from './components/BalanceGrid';
 import { OldWayCard } from './components/OldWayCard';
 import { RefundDeskSteps } from './components/RefundDeskSteps';
 import { TxLog } from './components/TxLog';
 import { PROGRAM_ID } from '@refund-desk/sdk';
 import { useDemo } from './useDemo';
+import { MoneyFlow } from './components/story/money-flow';
+import { buildStoryData } from './story';
 
 export default function App() {
   const demo = useDemo();
+  const storyData = useMemo(
+    () => buildStoryData(demo.results, demo.balanceSnapshots, demo.manifest),
+    [demo.balanceSnapshots, demo.manifest, demo.results],
+  );
+  const programUrl = demo.manifest
+    ? `https://explorer.solana.com/address/${encodeURIComponent(demo.manifest.programId)}?cluster=devnet`
+    : undefined;
   const oldWayResult = demo.results.find(({ id }) => id === 'old-way-transfer');
   const status = !demo.manifest
     ? 'Chưa có manifest: chạy seed-devnet với keys/devnet-deployer.json và đủ SOL.'
@@ -17,36 +27,42 @@ export default function App() {
         : 'Kết nối demo local sẵn sàng.';
 
   return (
-    <main>
-      <header>
-        <div className="eyebrow">DEMO DEVNET · REFUNDDESK</div>
+    <main className="rd-page">
+      <MoneyFlow
+        data={storyData}
+        source={storyData.source}
+        programUrl={programUrl}
+      />
+      <header className="rd-hero">
+        <div className="rd-eyebrow">DEMO DEVNET · REFUNDDESK</div>
         <h1>Mai muốn Tuấn hoàn tiền ca đêm, mà tiền shop vẫn an toàn.</h1>
-        <p className="quote">
+        <p className="rd-quote">
           Khách trả 100, xin hoàn 20 vì một phần khoá học lỗi.{' '}
           <b>— Câu chuyện của Mai, Tuấn và khách</b>
         </p>
         <button
-          className="primary"
+          className="rd-primary"
           disabled={demo.busy || !demo.ready}
           onClick={() => void demo.runAll()}
         >
           ▶ Chạy cả câu chuyện
         </button>
         <button
-          className="manual-start"
+          className="rd-manual-start"
           disabled={demo.busy || !demo.ready}
           onClick={() => void demo.startDemo()}
         >
           Tạo phiên để bấm từng bước
         </button>
-        <p className="notice">
+        <p className="rd-notice">
           {demo.ready
             ? 'Sẵn sàng chạy trên Solana devnet.'
             : 'Bản demo chưa sẵn sàng; xem chi tiết kỹ thuật bên dưới.'}
         </p>
       </header>
 
-      <section className="columns">
+      <h2 className="rd-manual-heading">Tự thử từng bước</h2>
+      <section className="columns rd-columns">
         <OldWayCard
           busy={demo.busy || !demo.ready || !demo.shopReady}
           result={oldWayResult}
@@ -63,7 +79,7 @@ export default function App() {
       </section>
 
       <BalanceGrid balances={demo.balances} changed={demo.changedBalances} />
-      <div className="controls">
+      <div className="controls rd-controls">
         <button
           disabled={demo.busy}
           onClick={() => void demo.refreshBalances()}

@@ -273,8 +273,7 @@ export function errorMessage(error: unknown): string {
     WrongShop: 'Đơn hoặc quyền support thuộc shop khác.',
     WrongAuthority: 'Ví này không có quyền thực hiện thao tác.',
     WrongPayerTokenAccount: 'Tài khoản thanh toán không thuộc ví đang trả.',
-    WrongRefundDestination:
-      'Chỉ được hoàn về token account thuộc ví đã thanh toán.',
+    WrongRefundDestination: 'Chỉ được hoàn về đúng ví khách đã thanh toán.',
     WrongMerchantDestination:
       'Phần settle phải chuyển vào token account của chủ shop.',
     InvalidVault: 'Vault không khớp đơn hoặc cấu hình bảo vệ tiền.',

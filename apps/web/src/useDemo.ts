@@ -25,6 +25,7 @@ import {
   type ScenarioStep,
 } from './scenario';
 import { createDemoSession, type DemoSession } from './session';
+import type { StoryBalanceSnapshot } from './story';
 
 export type DemoManifest = {
   cluster: string;
@@ -174,6 +175,9 @@ export function useDemo() {
   const [results, setResults] = useState<StepResult[]>([]);
   const [completed, setCompleted] = useState<Record<string, boolean>>({});
   const [balances, setBalances] = useState<Record<string, string>>({});
+  const [balanceSnapshots, setBalanceSnapshots] = useState<
+    Partial<Record<string, StoryBalanceSnapshot>>
+  >({});
   const balancesRef = useRef<Record<string, string>>({});
   const hasBalanceBaseline = useRef(false);
   const [changedBalances, setChangedBalances] = useState<string[]>([]);
@@ -232,7 +236,7 @@ export function useDemo() {
 
   const refreshBalances = useCallback(
     async (orderId = activeOrderId, keySet = publicKeys) => {
-      if (!manifest || !keySet) return;
+      if (!manifest || !keySet) return undefined;
       const mint = new PublicKey(manifest.mint);
       const addresses = deriveAddresses(
         keySet.owner,
@@ -272,6 +276,7 @@ export function useDemo() {
       balancesRef.current = balancesByName;
       hasBalanceBaseline.current = true;
       setBalances(balancesByName);
+      return balancesByName;
     },
     [activeOrderId, manifest, publicKeys],
   );
@@ -469,12 +474,23 @@ export function useDemo() {
       }
       setResults((previous) => [result, ...previous]);
       setCompleted((previous) => ({ ...previous, [step.id]: true }));
-      await refreshBalances(
+      const balanceSnapshot = await refreshBalances(
         step.id === 'pay-order'
           ? (runContext?.orderId ?? nextOrderId)
           : (runContext?.orderId ?? activeOrderId),
         runContext?.publicKeys ?? publicKeys,
       );
+      if (balanceSnapshot) {
+        setBalanceSnapshots((previous) => ({
+          ...previous,
+          [step.id]: {
+            customer: Number(balanceSnapshot.customer ?? 0),
+            vault: Number(balanceSnapshot.vault ?? 0),
+            support: Number(balanceSnapshot.support ?? 0),
+            sharedWallet: Number(balanceSnapshot.sharedWallet ?? 0),
+          },
+        }));
+      }
       setBusy(false);
       return result;
     },
@@ -511,6 +527,7 @@ export function useDemo() {
     setResults([]);
     setCompleted({});
     setBalances({});
+    setBalanceSnapshots({});
     balancesRef.current = {};
     hasBalanceBaseline.current = false;
     setShopReady(false);
@@ -622,11 +639,6 @@ export function useDemo() {
         sharedWallet: fixedWallets.sharedWallet!.publicKey,
       },
     };
-    const oldWay = scenario.find(({ id }) => id === 'old-way-transfer');
-    if (oldWay) {
-      const result = await runStep(oldWay, runContext);
-      if (!result.matchesExpectation) return;
-    }
     for (const id of [
       'pay-order',
       'wrong-destination',
@@ -642,6 +654,8 @@ export function useDemo() {
       if (id === 'pay-order') runContext.orderId = 0n;
       if (id === 'revoke-support') runContext.permissionRevision += 1n;
     }
+    const oldWay = scenario.find(({ id }) => id === 'old-way-transfer');
+    if (oldWay) await runStep(oldWay, runContext);
   }, [fixedWallets, runStep, scenario, startDemo]);
 
   // Không tự tạo phiên khi tải trang: mỗi phiên tiêu SOL của funder,
@@ -655,6 +669,7 @@ export function useDemo() {
     results,
     completed,
     balances,
+    balanceSnapshots,
     changedBalances,
     shopReady,
     nextOrderId,
