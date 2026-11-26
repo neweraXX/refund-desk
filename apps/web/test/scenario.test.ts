@@ -4,6 +4,7 @@ import type { Program } from '@anchor-lang/core';
 import { Keypair, PublicKey, TransactionInstruction } from '@solana/web3.js';
 import { ata, deriveAddresses, PROGRAM_ID } from '@refund-desk/sdk';
 import { createScenario, type DemoContext } from '../src/scenario.js';
+import { createDemoSession } from '../src/session.js';
 
 type CapturedInstruction = {
   name: string;
@@ -142,6 +143,44 @@ test('old way transfers only from shared wallet to Tuấn and never spends custo
     transfer.keys[0]?.pubkey.toBase58(),
     ata(context.wallets.payer, context.mint).toBase58(),
   );
-  assert.equal(step.actor, 'sharedWallet');
-  assert.deepEqual(step.additionalSigners, []);
+  assert.equal(step.actor, 'support');
+  assert.deepEqual(step.additionalSigners, ['sharedWallet']);
+  assert.equal(
+    instructions[0]?.keys[0]?.pubkey.toBase58(),
+    context.wallets.support.toBase58(),
+    'Tuấn pays to create his session ATA',
+  );
+});
+
+test('starting sessions creates fresh owner/support keys and funds only from funder', () => {
+  const funder = Keypair.generate().publicKey;
+  const first = createDemoSession(funder);
+  const second = createDemoSession(funder);
+
+  assert.notEqual(
+    first.owner.publicKey.toBase58(),
+    second.owner.publicKey.toBase58(),
+  );
+  assert.notEqual(
+    first.support.publicKey.toBase58(),
+    second.support.publicKey.toBase58(),
+  );
+  for (const session of [first, second]) {
+    assert.equal(session.fundingInstructions.length, 2);
+    assert.deepEqual(
+      session.fundingInstructions.map((instruction) =>
+        instruction.keys[0]?.pubkey.toBase58(),
+      ),
+      [funder.toBase58(), funder.toBase58()],
+    );
+    assert.deepEqual(
+      session.fundingInstructions.map((instruction) =>
+        instruction.keys[1]?.pubkey.toBase58(),
+      ),
+      [
+        session.owner.publicKey.toBase58(),
+        session.support.publicKey.toBase58(),
+      ],
+    );
+  }
 });

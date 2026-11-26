@@ -33,7 +33,7 @@ const loadWallets = async () => {
 };
 const raw = await loadWallets();
 const wallets: Record<string, Keypair> = {};
-for (const name of ['owner', 'support', 'payer', 'sharedWallet'])
+for (const name of ['funder', 'payer', 'sharedWallet'])
   wallets[name] = raw[name]
     ? Keypair.fromSecretKey(Uint8Array.from(raw[name]))
     : Keypair.generate();
@@ -80,6 +80,18 @@ if (deployment.mint) {
 }
 for (const [name, wallet] of Object.entries(wallets)) {
   const bal = await connection.getBalance(wallet.publicKey);
+  if (name === 'funder' && bal < 0.2 * LAMPORTS_PER_SOL) {
+    const tx = new Transaction().add(
+      SystemProgram.transfer({
+        fromPubkey: deployer.publicKey,
+        toPubkey: wallet.publicKey,
+        lamports: 0.5 * LAMPORTS_PER_SOL,
+      }),
+    );
+    await sendAndConfirmTransaction(connection, tx, [deployer]);
+    continue;
+  }
+  if (name === 'funder') continue;
   if (bal < 0.02 * LAMPORTS_PER_SOL) {
     const tx = new Transaction().add(
       SystemProgram.transfer({
@@ -99,7 +111,7 @@ for (const name of ['payer', 'sharedWallet']) {
     mint,
     w.publicKey,
   );
-  const target = name === 'payer' ? 1_000_000_000n : 100_000_000n;
+  const target = 1_000_000_000n;
   if (ata.amount < target)
     await mintTo(
       connection,

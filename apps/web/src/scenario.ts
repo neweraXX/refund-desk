@@ -247,10 +247,10 @@ export function createScenario(): ScenarioStep[] {
     {
       id: 'old-way-transfer',
       label: 'Tuấn gửi 100 về ví mình (cách cũ)',
-      actor: 'sharedWallet',
+      actor: 'support',
       expected: { kind: 'success' },
       skipPreflight: false,
-      additionalSigners: [],
+      additionalSigners: ['sharedWallet'],
       async build(context) {
         const sharedAta = getAssociatedTokenAddressSync(
           context.mint,
@@ -268,7 +268,7 @@ export function createScenario(): ScenarioStep[] {
         );
         return [
           createAssociatedTokenAccountIdempotentInstruction(
-            context.wallets.sharedWallet,
+            context.wallets.support,
             supportAta,
             context.wallets.support,
             context.mint,

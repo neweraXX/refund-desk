@@ -21,7 +21,9 @@ export function RefundDeskSteps({
         RefundDesk <small>Escrow + hạn mức</small>
       </h2>
       {steps
-        .filter((step) => step.id !== 'old-way-transfer')
+        .filter(
+          (step) => step.id !== 'old-way-transfer' && step.id !== 'create-shop',
+        )
         .map((step) => (
           <div className="step" key={step.id}>
             <button

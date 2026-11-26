@@ -8,10 +8,7 @@ import {
   VersionedTransaction,
   type TransactionSignature,
 } from '@solana/web3.js';
-import {
-  createTransferInstruction,
-  getAssociatedTokenAddressSync,
-} from '@solana/spl-token';
+import { getAssociatedTokenAddressSync } from '@solana/spl-token';
 import {
   client,
   deriveAddresses,
@@ -20,7 +17,6 @@ import {
   parseAmount,
   programErrorCode,
   PROGRAM_ID,
-  buildSetSupport,
 } from '@refund-desk/sdk';
 import {
   createScenario,
@@ -28,6 +24,7 @@ import {
   type ExpectedResult,
   type ScenarioStep,
 } from './scenario';
+import { createDemoSession, type DemoSession } from './session';
 
 export type DemoManifest = {
   cluster: string;
@@ -61,6 +58,37 @@ class StepFailure extends Error {
 
 const connection = new Connection('https://api.devnet.solana.com', 'confirmed');
 const actors: Actor[] = ['owner', 'support', 'payer', 'sharedWallet'];
+type LocalActor = 'funder' | 'payer' | 'sharedWallet';
+type WalletSet = Partial<Record<Actor | 'funder', Keypair>>;
+type PublicKeySet = Record<Actor, PublicKey>;
+
+/**
+ * Hỏi trạng thái giao dịch tới ~30 giây.
+ * Trả về: null = thành công, object = lỗi on-chain, undefined = vẫn chưa thấy trên chain.
+ */
+async function pollSignatureStatus(
+  signature: TransactionSignature,
+): Promise<unknown> {
+  for (let attempt = 0; attempt < 15; attempt += 1) {
+    try {
+      const { value } = await connection.getSignatureStatuses([signature], {
+        searchTransactionHistory: true,
+      });
+      const status = value[0];
+      if (
+        status &&
+        (status.confirmationStatus === 'confirmed' ||
+          status.confirmationStatus === 'finalized')
+      ) {
+        return status.err ?? null;
+      }
+    } catch {
+      // RPC bận: thử lại ở vòng sau.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+  return undefined;
+}
 
 function walletFor(keypair: Keypair): AnchorWallet {
   return {
@@ -91,19 +119,19 @@ function walletFor(keypair: Keypair): AnchorWallet {
   };
 }
 
-function readLocalWallets(): Partial<Record<Actor, Keypair>> {
+function readLocalWallets(): Partial<Record<LocalActor, Keypair>> {
   try {
     const raw = JSON.parse(import.meta.env.VITE_DEMO_WALLETS ?? '{}') as Record<
       string,
       number[]
     >;
     return Object.fromEntries(
-      actors.flatMap((actor) =>
+      (['funder', 'payer', 'sharedWallet'] as const).flatMap((actor) =>
         raw[actor]
           ? [[actor, Keypair.fromSecretKey(Uint8Array.from(raw[actor]))]]
           : [],
       ),
-    ) as Partial<Record<Actor, Keypair>>;
+    ) as Partial<Record<LocalActor, Keypair>>;
   } catch {
     return {};
   }
@@ -144,9 +172,18 @@ export function useDemo() {
   const [nextOrderId, setNextOrderId] = useState(0n);
   const [permissionRevision, setPermissionRevision] = useState(1n);
   const [shopReady, setShopReady] = useState(false);
-  const wallets = useMemo(readLocalWallets, []);
+  const [session, setSession] = useState<DemoSession>();
+  const fixedWallets = useMemo(readLocalWallets, []);
+  const wallets = useMemo<WalletSet>(
+    () => ({
+      ...fixedWallets,
+      owner: session?.owner,
+      support: session?.support,
+    }),
+    [fixedWallets, session],
+  );
   const scenario = useMemo(createScenario, []);
-  const publicKeys = useMemo(() => {
+  const publicKeys = useMemo<PublicKeySet | undefined>(() => {
     if (!actors.every((actor) => wallets[actor])) return undefined;
     return Object.fromEntries(
       actors.map((actor) => [actor, wallets[actor]!.publicKey]),
@@ -178,28 +215,27 @@ export function useDemo() {
   const ready =
     manifest?.cluster === 'devnet' &&
     manifest.programId === PROGRAM_ID.toBase58() &&
-    publicKeys !== undefined &&
+    Boolean(
+      fixedWallets.funder && fixedWallets.payer && fixedWallets.sharedWallet,
+    ) &&
     programLive;
 
   const refreshBalances = useCallback(
-    async (orderId = activeOrderId) => {
-      if (!manifest || !publicKeys) return;
+    async (orderId = activeOrderId, keySet = publicKeys) => {
+      if (!manifest || !keySet) return;
       const mint = new PublicKey(manifest.mint);
       const addresses = deriveAddresses(
-        publicKeys.owner,
+        keySet.owner,
         mint,
-        publicKeys.support,
+        keySet.support,
         orderId,
       );
       const balancesByName: Record<string, string> = {};
-      const payerAta = getAssociatedTokenAddressSync(mint, publicKeys.payer);
-      const supportAta = getAssociatedTokenAddressSync(
-        mint,
-        publicKeys.support,
-      );
+      const payerAta = getAssociatedTokenAddressSync(mint, keySet.payer);
+      const supportAta = getAssociatedTokenAddressSync(mint, keySet.support);
       const sharedAta = getAssociatedTokenAddressSync(
         mint,
-        publicKeys.sharedWallet,
+        keySet.sharedWallet,
       );
       const accountAddresses: Record<string, PublicKey> = {
         customer: payerAta,
@@ -222,17 +258,22 @@ export function useDemo() {
   );
 
   const sendStep = useCallback(
-    async (step: ScenarioStep, orderId = activeOrderId) => {
-      if (!ready || !manifest || !publicKeys) {
+    async (
+      step: ScenarioStep,
+      orderId = activeOrderId,
+      walletSet = wallets,
+      keySet = publicKeys,
+    ) => {
+      if (!ready || !manifest || !keySet) {
         throw new Error(
-          'Cần manifest, bốn ví local và program đã deploy trên devnet.',
+          'Cần manifest, funder/payer/sharedWallet local và program đã deploy trên devnet.',
         );
       }
       const mint = new PublicKey(manifest.mint);
       if (step.id === 'old-way-transfer') {
         const sharedAta = getAssociatedTokenAddressSync(
           mint,
-          publicKeys.sharedWallet,
+          keySet.sharedWallet,
         );
         let available = 0n;
         try {
@@ -244,12 +285,12 @@ export function useDemo() {
         }
         if (available < parseAmount('100')) {
           throw new StepFailure(
-            'Ví chung hết tiền — bấm Đặt lại.',
+            'Ví chung hết DemoUSD — chạy make seed-devnet.',
             'simulation',
           );
         }
       }
-      const walletKey = wallets[step.actor];
+      const walletKey = walletSet[step.actor];
       if (!walletKey) throw new Error(`Thiếu khóa ví ${step.actor}.`);
       const provider = new AnchorProvider(connection, walletFor(walletKey), {
         commitment: 'confirmed',
@@ -259,13 +300,13 @@ export function useDemo() {
       const instructions = await step.build({
         program,
         mint,
-        wallets: publicKeys,
+        wallets: keySet,
         orderId,
         permissionRevision,
       });
       const transaction = new Transaction().add(...instructions);
       const additionalSigners = step.additionalSigners.flatMap((actor) => {
-        const key = wallets[actor];
+        const key = walletSet[actor];
         return key ? [key] : [];
       });
       const { blockhash, lastValidBlockHeight } =
@@ -294,20 +335,28 @@ export function useDemo() {
           simulation ? 'simulation' : 'rpc',
         );
       }
-      let confirmation;
+      let confirmedErr: unknown = null;
       try {
-        confirmation = await connection.confirmTransaction(
+        const confirmation = await connection.confirmTransaction(
           { signature, blockhash, lastValidBlockHeight },
           'confirmed',
         );
+        confirmedErr = confirmation.value.err;
       } catch (error) {
-        throw new StepFailure(
-          `Lỗi mạng/RPC khi xác nhận giao dịch: ${errorMessage(error)}`,
-          'rpc',
-          signature,
-        );
+        // RPC công khai đôi khi ném lỗi khi xác nhận dù giao dịch đã lên chain.
+        // Đã có chữ ký → hỏi lại trạng thái thật trước khi kết luận là lỗi mạng.
+        const status = await pollSignatureStatus(signature);
+        if (status === undefined) {
+          throw new StepFailure(
+            `Lỗi mạng/RPC khi xác nhận giao dịch: ${errorMessage(error)}`,
+            'rpc',
+            signature,
+          );
+        }
+        confirmedErr = status;
       }
-      if (confirmation.value.err) {
+      if (confirmedErr) {
+        const confirmation = { value: { err: confirmedErr } };
         let decoded = decodeProgramError(confirmation.value.err);
         if (!decoded.name) {
           try {
@@ -400,158 +449,113 @@ export function useDemo() {
     if (step) await runStep(step);
   }, [runStep, scenario]);
 
-  const reset = useCallback(async () => {
-    if (!shopReady || nextOrderId === 0n || !manifest || !publicKeys) return;
+  const startDemo = useCallback(async () => {
+    const funder = fixedWallets.funder;
+    if (!ready || !manifest || !funder) return;
     setBusy(true);
-    let signature: string | undefined;
-    if (
-      results.some(
-        ({ id, succeeded }) => id === 'old-way-transfer' && succeeded,
-      ) &&
-      !results.some(
-        ({ id, succeeded }) => id === 'restore-old-way' && succeeded,
-      )
-    ) {
-      try {
-        const mint = new PublicKey(manifest.mint);
-        const supportAta = getAssociatedTokenAddressSync(
-          mint,
-          publicKeys.support,
-        );
-        const sharedAta = getAssociatedTokenAddressSync(
-          mint,
-          publicKeys.sharedWallet,
-        );
-        const restoreStep: ScenarioStep = {
-          id: 'restore-old-way',
-          label: 'Đặt lại: Tuấn chuyển 100 về ví chung',
-          actor: 'support',
+    const newSession = createDemoSession(funder.publicKey);
+    const nextWallets: WalletSet = {
+      ...fixedWallets,
+      owner: newSession.owner,
+      support: newSession.support,
+    };
+    const nextPublicKeys = Object.fromEntries(
+      actors.map((actor) => [actor, nextWallets[actor]!.publicKey]),
+    ) as PublicKeySet;
+    setSession(newSession);
+    setResults([]);
+    setCompleted({});
+    setBalances({});
+    setShopReady(false);
+    setActiveOrderId(0n);
+    setNextOrderId(0n);
+    setPermissionRevision(1n);
+
+    try {
+      const funderProvider = new AnchorProvider(connection, walletFor(funder), {
+        commitment: 'confirmed',
+        preflightCommitment: 'confirmed',
+      });
+      const fundingSignature = await funderProvider.sendAndConfirm(
+        new Transaction().add(...newSession.fundingInstructions),
+        [],
+        { commitment: 'confirmed', preflightCommitment: 'confirmed' },
+      );
+      setResults([
+        {
+          id: 'fund-session-wallets',
+          label: 'Funder nạp 0.01 SOL cho owner và support phiên mới',
           expected: { kind: 'success' },
-          skipPreflight: false,
-          additionalSigners: [],
-          async build() {
-            return [
-              createTransferInstruction(
-                supportAta,
-                sharedAta,
-                publicKeys.support,
-                parseAmount('100'),
-              ),
-            ];
-          },
-        };
-        signature = await sendStep(restoreStep);
-        setResults((previous) => [
-          {
-            id: 'restore-old-way',
-            label: restoreStep.label,
-            expected: { kind: 'success' },
-            succeeded: true,
-            message: 'Ví chung đã nhận lại 100 DemoUSD.',
-            signature,
-            matchesExpectation: true,
-          },
-          ...previous,
-        ]);
-      } catch (error) {
-        setResults((previous) => [
-          {
-            id: 'restore-old-way',
-            label: 'Đặt lại: Tuấn chuyển 100 về ví chung',
-            expected: { kind: 'success' },
-            succeeded: false,
-            errorCode:
-              error instanceof StepFailure ? error.errorCode : undefined,
-            message:
-              error instanceof StepFailure
-                ? error.message
-                : errorMessage(error),
-            signature:
-              error instanceof StepFailure
-                ? error.signature
-                : extractSignature(error),
-            failureKind:
-              error instanceof StepFailure ? error.failureKind : 'rpc',
-            matchesExpectation: false,
-          },
-          ...previous,
-        ]);
-        setBusy(false);
-        return;
-      }
+          succeeded: true,
+          message: 'Hai ví phiên đã được nạp SOL trên devnet.',
+          signature: fundingSignature,
+          matchesExpectation: true,
+        },
+      ]);
+    } catch (error) {
+      setResults([
+        {
+          id: 'fund-session-wallets',
+          label: 'Funder nạp SOL cho phiên mới',
+          expected: { kind: 'success' },
+          succeeded: false,
+          errorCode: programErrorCode(error),
+          message: errorMessage(error),
+          signature: extractSignature(error),
+          failureKind: 'rpc',
+          matchesExpectation: false,
+        },
+      ]);
+      setBusy(false);
+      return;
     }
-    if (
-      results.some(({ id, succeeded }) => id === 'revoke-support' && succeeded)
-    ) {
-      try {
-        const provider = new AnchorProvider(
-          connection,
-          walletFor(wallets.owner!),
-          { commitment: 'confirmed', preflightCommitment: 'confirmed' },
-        );
-        const program = client(provider);
-        const instruction = await buildSetSupport(
-          program,
-          publicKeys.owner,
-          new PublicKey(manifest.mint),
-          publicKeys.support,
-          true,
-          parseAmount('30'),
-          permissionRevision,
-        );
-        signature = await provider.sendAndConfirm(
-          new Transaction().add(instruction),
-          [],
-          {
-            commitment: 'confirmed',
-            preflightCommitment: 'confirmed',
-          },
-        );
-        setPermissionRevision(permissionRevision + 1n);
-        setResults((previous) => [
-          {
-            id: 'reset-permission',
-            label: 'Đặt lại: Mai bật lại quyền support',
-            expected: { kind: 'success' },
-            succeeded: true,
-            message: 'Giao dịch được xác nhận trên devnet.',
-            signature,
-            matchesExpectation: true,
-          },
-          ...previous,
-        ]);
-      } catch (error) {
-        setResults((previous) => [
-          {
-            id: 'reset-permission',
-            label: 'Đặt lại: bật lại quyền support',
-            expected: { kind: 'success' },
-            succeeded: false,
-            errorCode: programErrorCode(error),
-            message: errorMessage(error),
-            signature: extractSignature(error),
-            matchesExpectation: false,
-          },
-          ...previous,
-        ]);
-        setBusy(false);
-        return;
-      }
+
+    const createShopStep = scenario.find(({ id }) => id === 'create-shop');
+    try {
+      if (!createShopStep) throw new Error('Thiếu bước tạo shop.');
+      const signature = await sendStep(
+        createShopStep,
+        0n,
+        nextWallets,
+        nextPublicKeys,
+      );
+      setShopReady(true);
+      setCompleted({ 'create-shop': true });
+      setResults((previous) => [
+        {
+          id: 'create-shop',
+          label: createShopStep.label,
+          expected: { kind: 'success' },
+          succeeded: true,
+          message: 'Shop mới và quota 30 DemoUSD/ngày đã được tạo.',
+          signature,
+          matchesExpectation: true,
+        },
+        ...previous,
+      ]);
+      await refreshBalances(0n, nextPublicKeys);
+    } catch (error) {
+      const failure = error instanceof StepFailure ? error : undefined;
+      setResults((previous) => [
+        {
+          id: 'create-shop',
+          label: createShopStep?.label ?? 'Tạo shop phiên mới',
+          expected: { kind: 'success' },
+          succeeded: false,
+          errorCode: failure?.errorCode ?? programErrorCode(error),
+          message: failure?.message ?? errorMessage(error),
+          signature: failure?.signature ?? extractSignature(error),
+          failureKind: failure?.failureKind ?? 'rpc',
+          matchesExpectation: false,
+        },
+        ...previous,
+      ]);
     }
-    setCompleted({ 'create-shop': true });
     setBusy(false);
-    await refreshBalances();
-  }, [
-    manifest,
-    permissionRevision,
-    publicKeys,
-    refreshBalances,
-    results,
-    shopReady,
-    nextOrderId,
-    wallets.owner,
-    sendStep,
-  ]);
+  }, [fixedWallets, manifest, ready, refreshBalances, scenario, sendStep]);
+
+  // Không tự tạo phiên khi tải trang: mỗi phiên tiêu SOL của funder,
+  // nên chỉ bắt đầu khi người dùng bấm nút (tránh bot/tải lại đốt quỹ).
 
   return {
     manifest,
@@ -566,6 +570,8 @@ export function useDemo() {
     runStep,
     runOldWay,
     refreshBalances,
-    reset,
+    session,
+    startDemo,
+    reset: startDemo,
   };
 }
