@@ -41,6 +41,15 @@ h1 {
   background: #6ce0b3 !important;
   color: #123 !important;
   font-weight: 800;
+  font-size: 18px;
+  padding: 16px 22px;
+}
+.manual-start {
+  display: block;
+  margin-top: 10px;
+  border-color: #78909c;
+  background: transparent;
+  color: #fff;
 }
 .notice {
   font-size: 13px;
@@ -73,6 +82,18 @@ h1 {
   align-items: center;
   margin: 8px 0;
   flex-wrap: wrap;
+}
+.step-action {
+  width: 100%;
+}
+.step-action button {
+  width: 100%;
+  text-align: left;
+}
+.step-result {
+  margin: 6px 0 12px;
+  color: #24563c;
+  font-size: 14px;
 }
 .step button {
   flex: 1;
@@ -107,6 +128,27 @@ button:disabled {
 }
 .balancegrid strong {
   margin-top: 8px;
+}
+.balance-changed {
+  background: #d9f6e9 !important;
+  outline: 2px solid #53bf91;
+}
+.technical {
+  margin-top: 24px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #dfe5e9;
+  border-radius: 12px;
+  color: #53616a;
+  font-size: 13px;
+}
+.technical summary {
+  cursor: pointer;
+  color: #263b49;
+  font-weight: 700;
+}
+.technical code {
+  overflow-wrap: anywhere;
 }
 .receipt {
   padding: 10px;

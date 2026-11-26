@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnchorProvider, type Wallet as AnchorWallet } from '@anchor-lang/core';
 import {
   Connection,
@@ -43,6 +43,13 @@ export type StepResult = {
   signature?: string;
   failureKind?: 'on-chain' | 'simulation' | 'rpc';
   matchesExpectation: boolean;
+};
+
+type RunContext = {
+  orderId: bigint;
+  permissionRevision: bigint;
+  wallets: WalletSet;
+  publicKeys: PublicKeySet;
 };
 
 class StepFailure extends Error {
@@ -167,6 +174,9 @@ export function useDemo() {
   const [results, setResults] = useState<StepResult[]>([]);
   const [completed, setCompleted] = useState<Record<string, boolean>>({});
   const [balances, setBalances] = useState<Record<string, string>>({});
+  const balancesRef = useRef<Record<string, string>>({});
+  const hasBalanceBaseline = useRef(false);
+  const [changedBalances, setChangedBalances] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [activeOrderId, setActiveOrderId] = useState(0n);
   const [nextOrderId, setNextOrderId] = useState(0n);
@@ -252,6 +262,15 @@ export function useDemo() {
           balancesByName[name] = '0';
         }
       }
+      setChangedBalances(
+        hasBalanceBaseline.current
+          ? Object.keys(balancesByName).filter(
+              (name) => balancesRef.current[name] !== balancesByName[name],
+            )
+          : [],
+      );
+      balancesRef.current = balancesByName;
+      hasBalanceBaseline.current = true;
       setBalances(balancesByName);
     },
     [activeOrderId, manifest, publicKeys],
@@ -263,6 +282,7 @@ export function useDemo() {
       orderId = activeOrderId,
       walletSet = wallets,
       keySet = publicKeys,
+      revision = permissionRevision,
     ) => {
       if (!ready || !manifest || !keySet) {
         throw new Error(
@@ -302,7 +322,7 @@ export function useDemo() {
         mint,
         wallets: keySet,
         orderId,
-        permissionRevision,
+        permissionRevision: revision,
       });
       const transaction = new Transaction().add(...instructions);
       const additionalSigners = step.additionalSigners.flatMap((actor) => {
@@ -392,12 +412,21 @@ export function useDemo() {
   );
 
   const runStep = useCallback(
-    async (step: ScenarioStep) => {
+    async (step: ScenarioStep, runContext?: RunContext) => {
       setBusy(true);
       let result: StepResult;
       try {
-        const orderId = step.id === 'pay-order' ? nextOrderId : activeOrderId;
-        const signature = await sendStep(step, orderId);
+        const orderId =
+          runContext?.orderId ??
+          (step.id === 'pay-order' ? nextOrderId : activeOrderId);
+        const revision = runContext?.permissionRevision ?? permissionRevision;
+        const signature = await sendStep(
+          step,
+          orderId,
+          runContext?.wallets ?? wallets,
+          runContext?.publicKeys ?? publicKeys,
+          revision,
+        );
         result = {
           id: step.id,
           label: step.label,
@@ -405,18 +434,23 @@ export function useDemo() {
           succeeded: true,
           message:
             step.id === 'old-way-transfer'
-              ? 'Giao dịch thường thành công — ví chung chuyển 100 DemoUSD cho Tuấn.'
-              : 'Giao dịch được xác nhận trên devnet.',
+              ? 'Tuấn lấy được 100; tiền đã rời ví chung của shop.'
+              : step.id === 'refund-20'
+                ? 'Khách nhận lại 20; két còn 80.'
+                : step.id === 'revoke-support'
+                  ? 'Mai đã thu hồi quyền hoàn tiền của Tuấn.'
+                  : 'Đã ghi nhận trên Solana.',
           signature,
           matchesExpectation: expectedMatches(step.expected, true),
         };
         if (step.id === 'create-shop') setShopReady(true);
         if (step.id === 'pay-order') {
-          setActiveOrderId(nextOrderId);
-          setNextOrderId(nextOrderId + 1n);
+          const paidOrderId = runContext?.orderId ?? nextOrderId;
+          setActiveOrderId(paidOrderId);
+          setNextOrderId(paidOrderId + 1n);
         }
         if (step.id === 'revoke-support') {
-          setPermissionRevision(permissionRevision + 1n);
+          setPermissionRevision(revision + 1n);
         }
       } catch (error) {
         const failure = error instanceof StepFailure ? error : undefined;
@@ -436,12 +470,23 @@ export function useDemo() {
       setResults((previous) => [result, ...previous]);
       setCompleted((previous) => ({ ...previous, [step.id]: true }));
       await refreshBalances(
-        step.id === 'pay-order' ? nextOrderId : activeOrderId,
+        step.id === 'pay-order'
+          ? (runContext?.orderId ?? nextOrderId)
+          : (runContext?.orderId ?? activeOrderId),
+        runContext?.publicKeys ?? publicKeys,
       );
       setBusy(false);
       return result;
     },
-    [activeOrderId, nextOrderId, permissionRevision, refreshBalances, sendStep],
+    [
+      activeOrderId,
+      nextOrderId,
+      permissionRevision,
+      publicKeys,
+      refreshBalances,
+      sendStep,
+      wallets,
+    ],
   );
 
   const runOldWay = useCallback(async () => {
@@ -449,9 +494,9 @@ export function useDemo() {
     if (step) await runStep(step);
   }, [runStep, scenario]);
 
-  const startDemo = useCallback(async () => {
+  const startDemo = useCallback(async (): Promise<DemoSession | undefined> => {
     const funder = fixedWallets.funder;
-    if (!ready || !manifest || !funder) return;
+    if (!ready || !manifest || !funder) return undefined;
     setBusy(true);
     const newSession = createDemoSession(funder.publicKey);
     const nextWallets: WalletSet = {
@@ -466,6 +511,8 @@ export function useDemo() {
     setResults([]);
     setCompleted({});
     setBalances({});
+    balancesRef.current = {};
+    hasBalanceBaseline.current = false;
     setShopReady(false);
     setActiveOrderId(0n);
     setNextOrderId(0n);
@@ -507,10 +554,11 @@ export function useDemo() {
         },
       ]);
       setBusy(false);
-      return;
+      return undefined;
     }
 
     const createShopStep = scenario.find(({ id }) => id === 'create-shop');
+    let shopCreated = false;
     try {
       if (!createShopStep) throw new Error('Thiếu bước tạo shop.');
       const signature = await sendStep(
@@ -520,6 +568,7 @@ export function useDemo() {
         nextPublicKeys,
       );
       setShopReady(true);
+      shopCreated = true;
       setCompleted({ 'create-shop': true });
       setResults((previous) => [
         {
@@ -527,7 +576,7 @@ export function useDemo() {
           label: createShopStep.label,
           expected: { kind: 'success' },
           succeeded: true,
-          message: 'Shop mới và quota 30 DemoUSD/ngày đã được tạo.',
+          message: 'Shop đã tạo; Tuấn được cấp hạn mức hoàn 30 mỗi ngày.',
           signature,
           matchesExpectation: true,
         },
@@ -552,7 +601,48 @@ export function useDemo() {
       ]);
     }
     setBusy(false);
+    return shopCreated ? newSession : undefined;
   }, [fixedWallets, manifest, ready, refreshBalances, scenario, sendStep]);
+
+  const runAll = useCallback(async () => {
+    const newSession = await startDemo();
+    if (!newSession) return;
+    const runContext: RunContext = {
+      orderId: 0n,
+      permissionRevision: 1n,
+      wallets: {
+        ...fixedWallets,
+        owner: newSession.owner,
+        support: newSession.support,
+      },
+      publicKeys: {
+        owner: newSession.owner.publicKey,
+        support: newSession.support.publicKey,
+        payer: fixedWallets.payer!.publicKey,
+        sharedWallet: fixedWallets.sharedWallet!.publicKey,
+      },
+    };
+    const oldWay = scenario.find(({ id }) => id === 'old-way-transfer');
+    if (oldWay) {
+      const result = await runStep(oldWay, runContext);
+      if (!result.matchesExpectation) return;
+    }
+    for (const id of [
+      'pay-order',
+      'wrong-destination',
+      'refund-20',
+      'quota-exceeded',
+      'revoke-support',
+      'revoked-refund',
+    ]) {
+      const step = scenario.find((item) => item.id === id);
+      if (!step) return;
+      const result = await runStep(step, runContext);
+      if (!result.matchesExpectation) return;
+      if (id === 'pay-order') runContext.orderId = 0n;
+      if (id === 'revoke-support') runContext.permissionRevision += 1n;
+    }
+  }, [fixedWallets, runStep, scenario, startDemo]);
 
   // Không tự tạo phiên khi tải trang: mỗi phiên tiêu SOL của funder,
   // nên chỉ bắt đầu khi người dùng bấm nút (tránh bot/tải lại đốt quỹ).
@@ -565,10 +655,12 @@ export function useDemo() {
     results,
     completed,
     balances,
+    changedBalances,
     shopReady,
     nextOrderId,
     runStep,
     runOldWay,
+    runAll,
     refreshBalances,
     session,
     startDemo,

@@ -53,7 +53,7 @@ function testContext(calls: CapturedInstruction[]): DemoContext {
   };
 }
 
-test('wrong-wallet step uses Tuấn ATA, stays within quota, expects WrongRefundDestination', async () => {
+test('wrong-wallet step tries 100 to Tuấn ATA and expects WrongRefundDestination before quota check', async () => {
   const calls: CapturedInstruction[] = [];
   const context = testContext(calls);
   const step = createScenario().find(({ id }) => id === 'wrong-destination');
@@ -67,7 +67,8 @@ test('wrong-wallet step uses Tuấn ATA, stays within quota, expects WrongRefund
     refundCall.accounts.payerToken.toBase58(),
     ata(context.wallets.support, context.mint).toBase58(),
   );
-  assert.equal(refundCall.args[0]?.toString(), '20000000');
+  assert.equal(refundCall.args[0]?.toString(), '100000000');
+  assert.equal(refundCall.args[1]?.toString(), '0');
   assert.deepEqual(step.expected, {
     kind: 'failure',
     programError: 'WrongRefundDestination',

@@ -42,7 +42,7 @@ export function createScenario(): ScenarioStep[] {
   return [
     {
       id: 'create-shop',
-      label: 'Mai tạo shop 300 giây và cấp hạn mức 30',
+      label: 'Mai tạo shop và cấp cho Tuấn hạn mức hoàn 30 mỗi ngày',
       actor: 'owner',
       expected: { kind: 'success' },
       skipPreflight: false,
@@ -66,7 +66,7 @@ export function createScenario(): ScenarioStep[] {
     },
     {
       id: 'pay-order',
-      label: 'Khách trả 100 DemoUSD',
+      label: 'Khách trả 100 cho đơn hàng',
       actor: 'payer',
       expected: { kind: 'success' },
       skipPreflight: false,
@@ -86,7 +86,7 @@ export function createScenario(): ScenarioStep[] {
     },
     {
       id: 'wrong-destination',
-      label: 'Tuấn thử hoàn 20 về ví mình',
+      label: 'Tuấn thử hoàn 100 về ví mình',
       actor: 'support',
       expected: {
         kind: 'failure',
@@ -116,7 +116,7 @@ export function createScenario(): ScenarioStep[] {
             context.mint,
             context.wallets.payer,
             context.orderId,
-            parseAmount('20'),
+            parseAmount('100'),
             0n,
             context.permissionRevision,
             supportAta,

@@ -1,4 +1,4 @@
-type Props = { balances: Record<string, string> };
+type Props = { balances: Record<string, string>; changed: string[] };
 
 const rows = [
   ['Khách', 'customer'],
@@ -7,15 +7,18 @@ const rows = [
   ['Ví chung', 'sharedWallet'],
 ];
 
-export function BalanceGrid({ balances }: Props) {
+export function BalanceGrid({ balances, changed }: Props) {
   return (
     <section className="balances">
-      <h2>Số dư DemoUSD</h2>
+      <h2>Số dư token thử nghiệm</h2>
       <div className="balancegrid">
         {rows.map(([label, key]) => (
-          <div key={key}>
+          <div
+            key={key}
+            className={changed.includes(key) ? 'balance-changed' : ''}
+          >
             <small>{label}</small>
-            <strong>{balances[key] ?? '—'} DemoUSD</strong>
+            <strong>{balances[key] ?? '—'}</strong>
           </div>
         ))}
       </div>

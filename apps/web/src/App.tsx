@@ -20,41 +20,30 @@ export default function App() {
     <main>
       <header>
         <div className="eyebrow">DEMO DEVNET · REFUNDDESK</div>
-        <h1>Support làm sai vẫn không lấy được tiền của shop.</h1>
+        <h1>Mai muốn Tuấn hoàn tiền ca đêm, mà tiền shop vẫn an toàn.</h1>
         <p className="quote">
-          “Tôi chỉ muốn nhân viên hỗ trợ khách, không phải giao tiền shop cho
-          họ.” <b>— Mai, chủ shop</b>
+          Khách trả 100, xin hoàn 20 vì một phần khoá học lỗi.{' '}
+          <b>— Câu chuyện của Mai, Tuấn và khách</b>
         </p>
         <button
           className="primary"
           disabled={demo.busy || !demo.ready}
+          onClick={() => void demo.runAll()}
+        >
+          ▶ Chạy cả câu chuyện
+        </button>
+        <button
+          className="manual-start"
+          disabled={demo.busy || !demo.ready}
           onClick={() => void demo.startDemo()}
         >
-          Bắt đầu demo · tạo phiên và shop mới
+          Tạo phiên để bấm từng bước
         </button>
-        <p className="notice">{status}</p>
-        {demo.session && (
-          <p className="notice">
-            Ví phiên hiện tại · Owner:{' '}
-            <a
-              href={`https://explorer.solana.com/address/${demo.session.owner.publicKey.toBase58()}?cluster=devnet`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {demo.session.owner.publicKey.toBase58().slice(0, 4)}…
-              {demo.session.owner.publicKey.toBase58().slice(-4)}
-            </a>{' '}
-            · Support:{' '}
-            <a
-              href={`https://explorer.solana.com/address/${demo.session.support.publicKey.toBase58()}?cluster=devnet`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {demo.session.support.publicKey.toBase58().slice(0, 4)}…
-              {demo.session.support.publicKey.toBase58().slice(-4)}
-            </a>
-          </p>
-        )}
+        <p className="notice">
+          {demo.ready
+            ? 'Sẵn sàng chạy trên Solana devnet.'
+            : 'Bản demo chưa sẵn sàng; xem chi tiết kỹ thuật bên dưới.'}
+        </p>
       </header>
 
       <section className="columns">
@@ -66,19 +55,20 @@ export default function App() {
         <RefundDeskSteps
           steps={demo.scenario}
           completed={demo.completed}
+          results={demo.results}
           busy={demo.busy}
           ready={demo.ready && demo.shopReady}
           onRun={(step) => void demo.runStep(step)}
         />
       </section>
 
-      <BalanceGrid balances={demo.balances} />
+      <BalanceGrid balances={demo.balances} changed={demo.changedBalances} />
       <div className="controls">
         <button
           disabled={demo.busy}
           onClick={() => void demo.refreshBalances()}
         >
-          Cập nhật số dư on-chain
+          Cập nhật số dư
         </button>
         <button
           disabled={demo.busy || !demo.ready}
@@ -87,11 +77,45 @@ export default function App() {
           Đặt lại · tạo phiên mới
         </button>
       </div>
-      <TxLog results={demo.results} />
-      <footer>
-        Program: {PROGRAM_ID.toBase58()} · Mint:{' '}
-        {demo.manifest?.mint ?? 'chưa seed'}. DemoUSD không có giá trị USD.
-      </footer>
+      <details className="technical">
+        <summary>Chi tiết kỹ thuật cho giám khảo</summary>
+        <p>
+          Program ID: <code>{PROGRAM_ID.toBase58()}</code>
+        </p>
+        <p>
+          Mint: <code>{demo.manifest?.mint ?? 'chưa seed'}</code>. Token thử
+          nghiệm, không có giá trị USD.
+        </p>
+        <p>
+          Lỗi on-chain dự kiến: WrongRefundDestination, QuotaExceeded,
+          PermissionRevoked.
+        </p>
+        <p>
+          skipPreflight chỉ bật cho giao dịch dự kiến bị từ chối, để giao dịch
+          được ghi nhận và có bằng chứng Explorer.
+        </p>
+        {demo.session && (
+          <p>
+            Ví phiên · Owner:{' '}
+            <a
+              href={`https://explorer.solana.com/address/${demo.session.owner.publicKey.toBase58()}?cluster=devnet`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {demo.session.owner.publicKey.toBase58()}
+            </a>{' '}
+            · Support:{' '}
+            <a
+              href={`https://explorer.solana.com/address/${demo.session.support.publicKey.toBase58()}?cluster=devnet`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {demo.session.support.publicKey.toBase58()}
+            </a>
+          </p>
+        )}
+        {!demo.ready && <p>{status}</p>}
+      </details>
     </main>
   );
 }
