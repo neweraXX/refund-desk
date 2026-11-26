@@ -1,1 +1,30 @@
-//! Program errors will be added with the M1 implementation.
+use anchor_lang::prelude::*;
+
+#[error_code]
+pub enum RefundDeskError {
+    InvalidAmount,
+    InvalidRefundWindow,
+    UnsupportedTokenProgram,
+    UnsupportedMint,
+    WrongMint,
+    WrongShop,
+    WrongAuthority,
+    WrongPayerTokenAccount,
+    WrongRefundDestination,
+    WrongMerchantDestination,
+    InvalidVault,
+    StaleOrderId,
+    RefundWindowClosed,
+    RefundWindowOpen,
+    PermissionRevoked,
+    StalePermission,
+    StaleRefundState,
+    OrderLimitExceeded,
+    QuotaExceeded,
+    AlreadySettled,
+    OrderNotSettled,
+    ArithmeticOverflow,
+    VaultBalanceMismatch,
+    ClockRegression,
+    UnsupportedAccountVersion,
+}
